@@ -1,0 +1,18 @@
+Seed verification
+
+Command: npx supabase db reset
+Result: success
+
+Command: npm run seed
+Result: success
+
+Command: npx supabase db query "SELECT c.name, tr.trip_date, tr.like_count, tr.parking_lat, tr.entry_lat, tr.exit_lat FROM trip_reports tr JOIN canyons c ON tr.canyon_id = c.id ORDER BY c.name, tr.like_count DESC;" --output json
+Result:
+{
+  "rows": [
+    {"name":"八邊溪右股溪降","trip_date":"2025-08-23T00:00:00Z","like_count":8,"parking_lat":23.09131,"entry_lat":23.10557,"exit_lat":23.09131},
+    {"name":"八邊溪右股溪降","trip_date":"2025-11-08T00:00:00Z","like_count":3,"parking_lat":23.09131,"entry_lat":23.10557,"exit_lat":23.09131},
+    {"name":"坪瀨瀑布溪降","trip_date":"2026-01-31T00:00:00Z","like_count":5,"parking_lat":23.66142,"entry_lat":23.65486,"exit_lat":23.65947},
+    {"name":"泰崗溪支流溪降","trip_date":"2025-10-18T00:00:00Z","like_count":2,"parking_lat":24.57777,"entry_lat":24.57147,"exit_lat":24.56356}
+  ]
+}
