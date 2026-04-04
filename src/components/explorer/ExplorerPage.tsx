@@ -52,6 +52,7 @@ export default function ExplorerPage({ routes }: ExplorerPageProps) {
     selectedRoute?.trip_reports.find((t) => t.id === selectedTripId) ??
     selectedRoute?.default_trip ??
     null;
+  const showInfoFooter = !(isPanelOpen && selectedTrip?.gpx_data);
 
   const handleRouteClick = (route: ExplorerRoute) => {
     setSelectedRoute(route);
@@ -107,6 +108,30 @@ export default function ExplorerPage({ routes }: ExplorerPageProps) {
       {/* BOTTOM PANEL — elevation chart stays bottom-left and sits below route info panel */}
       {isPanelOpen && selectedTrip?.gpx_data && (
         <ElevationPanel gpxData={selectedTrip.gpx_data} onHoverPoint={setHoveredPoint} rightOffset={panelWidth} />
+      )}
+
+      {/* BOTTOM INFO BAR — lightweight about / feedback entry */}
+      {showInfoFooter && (
+        <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-[950] md:bottom-4 md:left-4 md:right-auto md:max-w-md">
+          <div className="pointer-events-auto rounded-xl border border-[#2A3A2A] bg-[#162417]/90 px-4 py-3 text-[#C8D7C5] shadow-lg backdrop-blur-sm">
+            <p className="text-sm font-semibold text-[#F2F7EF]">關於建德筆記</p>
+            <p className="mt-1 text-xs leading-relaxed text-[#C8D7C5] sm:text-sm">
+              台灣溯溪路線資料庫，整理社群的 GPX 軌跡與探訪紀錄，方便快速查看路線、海拔與歷次探訪資訊。
+            </p>
+            <div className="mt-2 flex flex-col gap-1 text-[11px] text-[#9DB69A] sm:text-xs">
+              <p>⚠️ 目前為早期版本（v1.1.0.1），資料由社群整理，僅供參考。</p>
+              <p>
+                意見回饋：{" "}
+                <a
+                  href="mailto:hello@canyonnote.com"
+                  className="text-[#F2F7EF] underline underline-offset-2 hover:text-white"
+                >
+                  hello@canyonnote.com
+                </a>
+              </p>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
