@@ -1,0 +1,41 @@
+2026-04-04
+
+Command 1:
+snip npx supabase db reset
+
+Result:
+Finished supabase db reset on branch master.
+
+Command 2:
+snip cmd /c npm run seed
+
+Result:
+Seed completed successfully.
+Trip reports inserted: 4
+
+Command 3:
+snip npx supabase db query "SELECT tr.trip_date, tr.rating, tr.raps_count, tr.longest_rappel_m, tr.approach_time_min, tr.tour_time_min, tr.return_time_min FROM trip_reports tr JOIN canyons c ON tr.canyon_id = c.id WHERE c.slug = 'babian-right' ORDER BY tr.trip_date;" --output json
+
+Result:
+{
+  "rows": [
+    {
+      "trip_date": "2025-08-23T00:00:00Z",
+      "rating": 5,
+      "raps_count": 9,
+      "longest_rappel_m": 50,
+      "approach_time_min": 60,
+      "tour_time_min": 480,
+      "return_time_min": 45
+    },
+    {
+      "trip_date": "2025-11-08T00:00:00Z",
+      "rating": 4,
+      "raps_count": 7,
+      "longest_rappel_m": 42,
+      "approach_time_min": 55,
+      "tour_time_min": 420,
+      "return_time_min": 40
+    }
+  ]
+}

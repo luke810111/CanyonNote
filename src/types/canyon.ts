@@ -57,6 +57,10 @@ export interface CanyonSummaryFacts {
     // Longest rappel: MAX across reports (safety-oriented)
     max_longest_rappel_m: number | null;
 
+    // Route scale: AVG across reports
+    avg_total_drop_m: number | null;
+    avg_distance_km: number | null;
+
     // Time splits: AVG across reports (null if insufficient data)
     avg_approach_time_min: number | null;
     avg_tour_time_min: number | null;

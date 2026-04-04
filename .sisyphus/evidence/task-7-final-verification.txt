@@ -1,0 +1,75 @@
+TASK 7 — Final Polish & Verification
+Date: 2026-04-04
+======================================
+
+## 1. NULL State Review — CanyonSummaryFacts.tsx
+
+All NULL states render "—" correctly:
+✓ formatMin(null) → "—"  (line 13: if (min === null) return "—")
+✓ avg_rating === null → "—"  (lines 54-56)
+✓ max_raps_count === null → "—"  (lines 58-60)
+✓ max_longest_rappel_m === null → "—"  (lines 62-64)
+✓ VAT (vatV/vatA/vatT) null-guarded → "—"  (lines 47-52)
+
+## 2. console.log Audit — src/ (17 files checked)
+
+Files checked:
+  src/components/canyon/CanyonSummaryFacts.tsx  — CLEAN
+  src/components/canyon/TripReportList.tsx       — CLEAN
+  src/components/canyon/VATRating.tsx            — CLEAN
+  src/components/RouteMapWithChart.tsx           — CLEAN
+  src/components/map/MapContainer.tsx            — CLEAN
+  src/components/map/MapLayerControl.tsx         — CLEAN
+  src/components/map/SimplifiedTrackMap.tsx      — CLEAN
+  src/components/map/DynamicMap.tsx              — CLEAN
+  src/components/map/DynamicSimplifiedTrackMap.tsx — CLEAN
+  src/components/elevation/ElevationChart.tsx    — CLEAN
+  src/components/elevation/DynamicElevationChart.tsx — CLEAN
+  src/lib/gpx.ts                                 — CLEAN
+  src/lib/tile-layers.ts                         — CLEAN
+  src/lib/data/canyons.ts                        — CLEAN
+  src/lib/supabase/client.ts                     — CLEAN
+  src/lib/supabase/server.ts                     — CLEAN
+  src/app/layout.tsx                             — CLEAN
+  src/app/page.tsx                               — CLEAN
+  src/app/loading.tsx                            — CLEAN
+  src/app/not-found.tsx                          — CLEAN
+  src/app/canyons/[slug]/page.tsx                — CLEAN
+  src/app/canyons/[slug]/loading.tsx             — CLEAN
+
+Result: ZERO console.log statements found in src/
+
+## 3. TypeScript Check
+
+Command: npx tsc --noEmit
+Exit code: 0
+Result: PASS — no type errors
+
+## 4. Test Suite
+
+Command: npm test (vitest run)
+Result: 3 test files, 23 tests — ALL PASSED
+Duration: ~654ms
+
+## 5. Production Build
+
+Command: npm run build
+Result: PASS
+
+Build output:
+  ✓ Compiled successfully in 1545ms
+  ✓ Generating static pages (5/5)
+
+Route (app)                                 Size  First Load JS
+  / (dynamic)                             1.42 kB         107 kB
+  /_not-found (static)                     132 B         102 kB
+  /canyons/[slug] (dynamic)              3.38 kB         109 kB
+  First Load JS shared by all             102 kB
+
+## Summary
+
+No code changes were required — the component was already correct.
+No console.log to remove.
+No TypeScript errors.
+All 23 tests green.
+Build passes.

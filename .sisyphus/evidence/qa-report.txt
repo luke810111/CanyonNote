@@ -1,0 +1,7 @@
+Supabase [RUNNING]
+Dev Server [STARTED]
+Scenario 1 - List page [FAIL]: 0 canyon links, Raw GPX: false, Links: 
+Scenario 2 - Detail page [PASS]: Title:✓ Map:✓ VAT:✓ Dates:[2025-11-08,2025-08-23] 08-23:✓ 11-08:✓
+Scenario 3 - 404 [PASS]: HTTP 200, 404 text: true
+Scenario 4 - Map layers [PASS]: Map present: ✓, Layer btn: ✓, Dropdown: ✓
+VERDICT: REJECT

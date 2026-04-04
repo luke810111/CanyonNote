@@ -1,0 +1,3 @@
+Connecting to local database...
+query error: ERROR: new row for relation "trip_reports" violates check constraint "trip_reports_v_rating_check" (SQLSTATE 23514)
+Try rerunning the command with --debug to troubleshoot the error.

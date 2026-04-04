@@ -14,6 +14,8 @@ export function computeExplorerSummaryFacts(trips: ExplorerTripReport[]): Canyon
       mode_t_rating: null,
       max_raps_count: null,
       max_longest_rappel_m: null,
+      avg_total_drop_m: null,
+      avg_distance_km: null,
       avg_approach_time_min: null,
       avg_tour_time_min: null,
       avg_return_time_min: null,
@@ -64,6 +66,12 @@ export function computeExplorerSummaryFacts(trips: ExplorerTripReport[]): Canyon
     mode_t_rating: mode(trips.map((t) => t.t_rating)),
     max_raps_count: max(trips.map((t) => t.raps_count)),
     max_longest_rappel_m: max(trips.map((t) => t.longest_rappel_m)),
+    avg_total_drop_m: avg(trips.map((t) =>
+      t.max_elevation !== null && t.min_elevation !== null
+        ? t.max_elevation - t.min_elevation
+        : null
+    )),
+    avg_distance_km: avg(trips.map((t) => t.distance_km)),
     avg_approach_time_min: avgApproach,
     avg_tour_time_min: avgTour,
     avg_return_time_min: avgReturn,

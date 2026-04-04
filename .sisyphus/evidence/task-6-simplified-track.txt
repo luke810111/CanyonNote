@@ -1,0 +1,12 @@
+Task 6 — Simplified Track Evidence
+====================================
+Date: 2026-04-04
+
+Command: npx supabase db query "SELECT jsonb_array_length(simplified_track) as points FROM trip_reports WHERE simplified_track IS NOT NULL LIMIT 1;"
+
+Result:
+  points: 40
+
+All 4 trip reports have 40 simplified track points (within the required 20-60 range).
+Downsampling: every Nth point from full track, always including the last point.
+Target count: 40

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 
 import type { ExplorerRoute } from "@/types/canyon";
+import type { HoverPoint } from "@/components/elevation/ElevationChart";
 import { searchRoutes } from "@/lib/explorer/helpers";
 import SearchBar from "@/components/explorer/SearchBar";
 import RouteInfoPanel from "@/components/explorer/RouteInfoPanel";
@@ -29,6 +30,8 @@ export default function ExplorerPage({ routes }: ExplorerPageProps) {
   const [selectedRoute, setSelectedRoute] = useState<ExplorerRoute | null>(null);
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [hoveredPoint, setHoveredPoint] = useState<HoverPoint | null>(null);
+  const [panelWidth, setPanelWidth] = useState(384);
 
   // Recompute filtered routes when query or source routes change
   useEffect(() => {
@@ -65,6 +68,7 @@ export default function ExplorerPage({ routes }: ExplorerPageProps) {
           selectedRouteId={selectedRoute?.id ?? null}
           selectedTrack={selectedTrip?.simplified_track ?? null}
           onRouteClick={handleRouteClick}
+          hoveredPoint={hoveredPoint}
         />
       </div>
 
@@ -89,6 +93,8 @@ export default function ExplorerPage({ routes }: ExplorerPageProps) {
           route={selectedRoute}
           selectedTrip={selectedTrip}
           onClose={() => setIsPanelOpen(false)}
+          panelWidth={panelWidth}
+          onWidthChange={setPanelWidth}
         >
           <TripList
             trips={selectedRoute.trip_reports}
@@ -98,9 +104,9 @@ export default function ExplorerPage({ routes }: ExplorerPageProps) {
         </RouteInfoPanel>
       )}
 
-      {/* BOTTOM PANEL — elevation chart (only when trip has gpx_data) */}
+      {/* BOTTOM PANEL — elevation chart stays bottom-left and sits below route info panel */}
       {isPanelOpen && selectedTrip?.gpx_data && (
-        <ElevationPanel gpxData={selectedTrip.gpx_data} />
+        <ElevationPanel gpxData={selectedTrip.gpx_data} onHoverPoint={setHoveredPoint} rightOffset={panelWidth} />
       )}
     </div>
   );

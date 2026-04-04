@@ -1,0 +1,15 @@
+Supabase db reset: SUCCESS
+
+Applied migration:
+- 20260404075211_add_trip_location_and_likes.sql
+
+Verified schema additions on trip_reports:
+- like_count: int4, not null, default 0
+- parking_lat: float8, nullable
+- parking_lng: float8, nullable
+- entry_lat: float8, nullable
+- entry_lng: float8, nullable
+- exit_lat: float8, nullable
+- exit_lng: float8, nullable
+
+Note: reset completed successfully after applying the new migration.

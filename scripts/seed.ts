@@ -184,8 +184,8 @@ async function main() {
       name: "八邊溪右股溪降",
       region: "台東",
       river_system: "八邊溪",
-      parking_lat: 23.09131,
-      parking_lng: 121.34045,
+      parking_lat: 23.09150,
+      parking_lng: 121.34070,
       entry_lat: 23.10557,
       entry_lng: 121.32942,
       exit_lat: 23.09131,
@@ -209,7 +209,7 @@ async function main() {
 
   const { data: insertedCanyons, error: canyonError } = await supabase
     .from("canyons")
-    .insert(canyonsData)
+    .upsert(canyonsData, { onConflict: "slug" })
     .select("id, slug, name");
 
   if (canyonError) throw new Error(`Canyon insert failed: ${canyonError.message}`);
@@ -222,6 +222,22 @@ async function main() {
   for (const c of insertedCanyons!) {
     canyonIdBySlug[c.slug] = c.id;
   }
+
+  const canyonIds = insertedCanyons!.map((c) => c.id);
+
+  const { error: deleteTripError } = await supabase
+    .from("trip_reports")
+    .delete()
+    .in("canyon_id", canyonIds);
+
+  if (deleteTripError) throw new Error(`Trip report cleanup failed: ${deleteTripError.message}`);
+
+  const { error: deleteWaypointError } = await supabase
+    .from("canyon_waypoints")
+    .delete()
+    .eq("canyon_id", canyonIdBySlug["babian-right"]);
+
+  if (deleteWaypointError) throw new Error(`Waypoint cleanup failed: ${deleteWaypointError.message}`);
 
   // ── 2. Trip Reports ───────────────────────────────────────────────────────
   type WaterLevel = "dry" | "low" | "normal" | "high" | "crazy";
@@ -286,8 +302,8 @@ async function main() {
       raps_count: 9,
       longest_rappel_m: 50,
       like_count: 8,
-      parking_lat: 23.09131,
-      parking_lng: 121.34045,
+      parking_lat: 23.09150,
+      parking_lng: 121.34070,
       entry_lat: 23.10557,
       entry_lng: 121.32942,
       exit_lat: 23.09131,

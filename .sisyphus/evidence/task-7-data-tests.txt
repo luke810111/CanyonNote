@@ -1,0 +1,33 @@
+Task 7 — Supabase Client + Data Access Layer
+=============================================
+Date: 2026-04-04
+
+## Files Created
+- src/lib/supabase/server.ts    — createSupabaseServer() (Next.js App Router SSR pattern)
+- src/lib/supabase/client.ts    — createSupabaseClient() (browser)
+- src/lib/data/canyons.ts       — getCanyons() + getCanyonBySlug()
+- src/lib/data/__tests__/canyons.test.ts — 10 Vitest tests (mocked)
+
+## vitest.config.ts fix
+Changed alias key "@/" → "@" to fix Vite path resolution.
+
+## bun test (npm test) result
+ RUN  v4.1.2 C:/projects/SCOUT
+
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Start at  01:47:59
+   Duration  572ms (transform 48ms, setup 0ms, import 67ms, tests 7ms, environment 930ms)
+
+## npx tsc --noEmit result
+(no output — zero errors)
+
+## Key design decisions
+1. getCanyons() selects trip_reports without gpx_data — confirmed by:
+   - Type-level test: "gpx_data" does NOT extend keyof CanyonWithLatestTrip
+   - Runtime test: result[0] does not have "gpx_data" property
+2. Supabase `canyons` table has Relationships:[] so joined trip_reports are cast
+   via explicit RawCanyonWithTrips intermediate type (no unsafe any).
+3. getCanyons() returns only the most-recent trip per canyon as latest_trip.
+4. getCanyonBySlug() returns null for PGRST116 (row not found), throws for all other errors.
+5. mock-routes.ts NOT deleted (T8 handles that).

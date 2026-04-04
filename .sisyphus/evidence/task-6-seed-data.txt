@@ -1,0 +1,32 @@
+Task 6 — Seed Data Evidence
+============================
+Date: 2026-04-04
+
+Command: npx supabase db query "SELECT c.name, count(tr.id) as trips FROM canyons c LEFT JOIN trip_reports tr ON tr.canyon_id = c.id GROUP BY c.name ORDER BY c.name;"
+
+Result:
+  八邊溪右股溪降  → 2 trips
+  坪瀨瀑布溪降    → 1 trip
+  泰崗溪支流溪降  → 1 trip
+
+Seed output summary:
+  Canyons      : 3
+  Trip Reports : 4
+  Waypoints    : 24 (parsed from 八邊右股20250823.gpx, all <wpt> tags)
+
+Canyon IDs assigned:
+  taigang-tributary  → 439f7ac1-d9e2-4325-a344-78580f965842
+  babian-right       → e4531381-0329-460b-be3f-38826b78dc36
+  pingsai-waterfall  → dd041ef0-1247-462a-99fc-96e6a6cc3c89
+
+Trip Report IDs:
+  2025-10-18 (泰崗溪)        → fe1c0608-6866-492d-9156-330593af9169
+  2025-08-23 (八邊右股 #1)   → 42100e6b-477f-4769-ac48-eda1d4f1726a
+  2025-11-08 (八邊溪 #2)     → 63460997-4d56-43f2-a579-bf2601c8d4d9
+  2026-01-31 (坪賴)          → 884bb4cd-faae-4468-8a16-aa71e0e80ffd
+
+GPX Track Points:
+  2025-10-18_泰崗溪.gpx          → 1260 points → simplified 40
+  八邊右股20250823.gpx            → 1990 points → simplified 40
+  2025-11-08_09-11-29八邊溪.gpx  →  634 points → simplified 40
+  2026-01-31_08-54-41坪賴.gpx    →  427 points → simplified 40

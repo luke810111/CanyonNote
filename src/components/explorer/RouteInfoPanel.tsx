@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { ExplorerRoute, ExplorerTripReport } from "@/types/canyon";
 import CanyonSummaryFacts from "@/components/canyon/CanyonSummaryFacts";
 import StarRating from "@/components/explorer/StarRating";
@@ -15,6 +15,8 @@ interface RouteInfoPanelProps {
   route: ExplorerRoute;
   selectedTrip: ExplorerTripReport;
   onClose: () => void;
+  panelWidth: number;
+  onWidthChange: (width: number) => void;
   children?: ReactNode;
 }
 
@@ -22,9 +24,34 @@ export default function RouteInfoPanel({
   route,
   selectedTrip,
   onClose,
+  panelWidth,
+  onWidthChange,
   children,
 }: RouteInfoPanelProps) {
   const facts = computeExplorerSummaryFacts(route.trip_reports);
+  const resizingRef = useRef(false);
+
+  useEffect(() => {
+    const handleMouseMove = (event: MouseEvent) => {
+      if (!resizingRef.current) return;
+      const nextWidth = Math.min(720, Math.max(320, window.innerWidth - event.clientX));
+      onWidthChange(nextWidth);
+    };
+
+    const handleMouseUp = () => {
+      resizingRef.current = false;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [onWidthChange]);
 
   // Prefer trip-level coords, fallback to canyon-level
   const parkingLat = selectedTrip.parking_lat ?? route.parking_lat;
@@ -35,10 +62,22 @@ export default function RouteInfoPanel({
   const exitLng = selectedTrip.exit_lng ?? route.exit_lng;
 
   return (
-    <div className="fixed right-0 top-[48px] bottom-0 w-80 md:w-96 bg-[#FFFEF8] border-l border-[#D5DEC9] overflow-y-auto shadow-xl z-[1001] flex flex-col">
+    <div
+      className="fixed right-0 top-[48px] bottom-0 bg-[#FFFEF8] border-l border-[#D5DEC9] overflow-y-auto shadow-xl z-[1001] flex flex-col select-text"
+      style={{ width: `${panelWidth}px`, maxWidth: "calc(100vw - 48px)" }}
+    >
+      <div
+        className="absolute left-0 top-0 bottom-0 w-2 cursor-col-resize bg-transparent hover:bg-[#D5DEC9]/40"
+        onMouseDown={() => {
+          resizingRef.current = true;
+          document.body.style.cursor = "col-resize";
+          document.body.style.userSelect = "none";
+        }}
+        aria-hidden="true"
+      />
       {/* Header */}
       <div className="flex items-start justify-between gap-2 px-4 pt-4 pb-3 border-b border-[#E6EDE0] shrink-0">
-        <div className="min-w-0">
+        <div className="min-w-0 pl-2">
           <h2 className="text-lg font-bold text-[#1F331F] leading-tight truncate">{route.name}</h2>
           <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-xs text-[#4E654D]">
             <span>{route.region}</span>
@@ -66,7 +105,7 @@ export default function RouteInfoPanel({
       <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4">
         {/* Star rating above the facts panel */}
         {facts.avg_rating !== null && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pl-2">
             <StarRating rating={Math.round(facts.avg_rating)} />
             <span className="text-xs text-[#9EB89B]">{facts.avg_rating} / 5</span>
           </div>
@@ -76,7 +115,7 @@ export default function RouteInfoPanel({
         <CanyonSummaryFacts facts={facts} />
 
         {/* Coordinates */}
-        <div className="rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] p-3">
+         <div className="rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] p-3">
           <h3 className="mb-2 text-xs font-semibold text-[#678264] uppercase tracking-wider">位置資訊</h3>
           <div className="space-y-1.5 text-xs">
             {parkingLat !== null && parkingLng !== null && (

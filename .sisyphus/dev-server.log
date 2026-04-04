@@ -1,0 +1,5 @@
+
+> scout@0.1.0 dev
+> next dev  -PassThru -WindowStyle Minimized
+
+Invalid project directory provided, no such directory: C:\projects\SCOUT\ -PassThru -WindowStyle Minimized

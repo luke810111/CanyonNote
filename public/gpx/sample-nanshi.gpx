@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="CanyonNote" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>南勢溪</name>
+    <time>2025-11-02T00:40:00Z</time>
+  </metadata>
+  <trk>
+    <name>Nanshi Creek</name>
+    <trkseg>
+      <trkpt lat="24.8505" lon="121.5488"><ele>612</ele><time>2025-11-02T00:40:00Z</time></trkpt>
+      <trkpt lat="24.8509" lon="121.5494"><ele>598</ele><time>2025-11-02T00:44:00Z</time></trkpt>
+      <trkpt lat="24.8514" lon="121.5500"><ele>583</ele><time>2025-11-02T00:49:00Z</time></trkpt>
+      <trkpt lat="24.8518" lon="121.5506"><ele>569</ele><time>2025-11-02T00:54:00Z</time></trkpt>
+      <trkpt lat="24.8522" lon="121.5512"><ele>554</ele><time>2025-11-02T00:58:00Z</time></trkpt>
+      <trkpt lat="24.8526" lon="121.5518"><ele>540</ele><time>2025-11-02T01:03:00Z</time></trkpt>
+      <trkpt lat="24.8531" lon="121.5524"><ele>527</ele><time>2025-11-02T01:08:00Z</time></trkpt>
+      <trkpt lat="24.8535" lon="121.5530"><ele>512</ele><time>2025-11-02T01:13:00Z</time></trkpt>
+      <trkpt lat="24.8539" lon="121.5536"><ele>498</ele><time>2025-11-02T01:18:00Z</time></trkpt>
+      <trkpt lat="24.8544" lon="121.5542"><ele>484</ele><time>2025-11-02T01:22:00Z</time></trkpt>
+      <trkpt lat="24.8548" lon="121.5549"><ele>470</ele><time>2025-11-02T01:27:00Z</time></trkpt>
+      <trkpt lat="24.8552" lon="121.5555"><ele>456</ele><time>2025-11-02T01:32:00Z</time></trkpt>
+      <trkpt lat="24.8557" lon="121.5561"><ele>442</ele><time>2025-11-02T01:37:00Z</time></trkpt>
+      <trkpt lat="24.8561" lon="121.5567"><ele>427</ele><time>2025-11-02T01:42:00Z</time></trkpt>
+      <trkpt lat="24.8565" lon="121.5573"><ele>413</ele><time>2025-11-02T01:47:00Z</time></trkpt>
+      <trkpt lat="24.8570" lon="121.5578"><ele>401</ele><time>2025-11-02T01:52:00Z</time></trkpt>
+      <trkpt lat="24.8574" lon="121.5584"><ele>392</ele><time>2025-11-02T01:56:00Z</time></trkpt>
+      <trkpt lat="24.8579" lon="121.5590"><ele>384</ele><time>2025-11-02T02:01:00Z</time></trkpt>
+      <trkpt lat="24.8583" lon="121.5596"><ele>377</ele><time>2025-11-02T02:06:00Z</time></trkpt>
+      <trkpt lat="24.8588" lon="121.5602"><ele>369</ele><time>2025-11-02T02:10:00Z</time></trkpt>
+      <trkpt lat="24.8592" lon="121.5607"><ele>361</ele><time>2025-11-02T02:15:00Z</time></trkpt>
+      <trkpt lat="24.8596" lon="121.5613"><ele>354</ele><time>2025-11-02T02:20:00Z</time></trkpt>
+      <trkpt lat="24.8600" lon="121.5618"><ele>346</ele><time>2025-11-02T02:24:00Z</time></trkpt>
+      <trkpt lat="24.8604" lon="121.5624"><ele>339</ele><time>2025-11-02T02:29:00Z</time></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

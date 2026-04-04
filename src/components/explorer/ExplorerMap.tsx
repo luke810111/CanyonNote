@@ -1,19 +1,48 @@
 "use client";
 
-import { useState } from "react";
-import { MapContainer, TileLayer, Polyline } from "react-leaflet";
+import { useMemo, useState } from "react";
+import L from "leaflet";
+import { MapContainer, TileLayer, Polyline, Marker, ZoomControl } from "react-leaflet";
 import type { LatLngBoundsExpression } from "leaflet";
 
 import { TILE_LAYERS, DEFAULT_TILE_LAYER, type TileLayerId } from "@/lib/tile-layers";
 import MapLayerControl from "@/components/map/MapLayerControl";
 import { getDefaultTrack } from "@/lib/explorer/helpers";
 import type { ExplorerRoute } from "@/types/canyon";
+import type { HoverPoint } from "@/components/elevation/ElevationChart";
+
+// ── Canyoneering marker icon ───────────────────────────────────────────────
+
+function makeCanyoneerIcon() {
+  return L.divIcon({
+    html: `<div style="
+      line-height: 1;
+      user-select: none;
+      pointer-events: none;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
+    "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 30" width="24" height="28" fill="#1A6DD4">
+      <line x1="20" y1="0" x2="20" y2="30" stroke="#555" stroke-width="1.2" stroke-dasharray="3 2" fill="none"/>
+      <circle cx="13" cy="3.5" r="5"/>
+      <path d="M19.5 6 L13 8" stroke="#1A6DD4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M13 8 L9 13" stroke="#1A6DD4" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M9 13 L6 11" stroke="#1A6DD4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M9 13 L4 18" stroke="#1A6DD4" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <path d="M9 13 L13 19" stroke="#1A6DD4" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <path d="M13 19 L10 25" stroke="#1A6DD4" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <path d="M13 19 L17 24" stroke="#1A6DD4" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+    </svg></div>`,
+    className: "",
+    iconSize: [24, 28],
+    iconAnchor: [12, 14],
+  });
+}
 
 interface ExplorerMapProps {
   routes: ExplorerRoute[];
   selectedRouteId: string | null;
   selectedTrack: [number, number][] | null;
   onRouteClick: (route: ExplorerRoute) => void;
+  hoveredPoint?: HoverPoint | null;
 }
 
 export default function ExplorerMap({
@@ -21,9 +50,11 @@ export default function ExplorerMap({
   selectedRouteId,
   selectedTrack,
   onRouteClick,
+  hoveredPoint,
 }: ExplorerMapProps) {
   const [tileLayerId, setTileLayerId] = useState<TileLayerId>(DEFAULT_TILE_LAYER);
   const [hoveredRouteId, setHoveredRouteId] = useState<string | null>(null);
+  const canyoneerIcon = useMemo(() => makeCanyoneerIcon(), []);
 
   const tileConfig = TILE_LAYERS[tileLayerId];
 
@@ -41,9 +72,11 @@ export default function ExplorerMap({
         zoom={8}
         className="h-full w-full"
         scrollWheelZoom
+        zoomControl={false}
         bounds={initialBounds}
         boundsOptions={{ padding: [24, 24] }}
       >
+        <ZoomControl position="bottomright" />
         <TileLayer
           key={tileLayerId}
           attribution={tileConfig.attribution}
@@ -62,9 +95,9 @@ export default function ExplorerMap({
 
           if (!track || track.length === 0) return null;
 
-          const color = isSelected ? "#FFD700" : isHovered ? "#aaa" : "#888";
-          const weight = isSelected ? 4 : isHovered ? 3 : 2;
-          const opacity = isSelected ? 1 : 0.6;
+          const color = isSelected ? "#E8003D" : isHovered ? "#FFD700" : "#1A6DD4";
+          const weight = 6;
+          const opacity = isSelected ? 1 : isHovered ? 0.9 : 0.6;
 
           return (
             <Polyline
@@ -79,10 +112,19 @@ export default function ExplorerMap({
             />
           );
         })}
+
+        {hoveredPoint ? (
+          <Marker
+            position={[hoveredPoint.lat, hoveredPoint.lng]}
+            icon={canyoneerIcon}
+            interactive={false}
+            zIndexOffset={1000}
+          />
+        ) : null}
       </MapContainer>
 
-      {/* Tile layer picker — rendered above the Leaflet container */}
-      <div className="absolute top-14 right-3 z-[1000]">
+      {/* Tile layer picker — left side below header, away from right panel */}
+      <div className="absolute top-14 left-3 z-[1000]">
         <MapLayerControl value={tileLayerId} onChange={setTileLayerId} />
       </div>
     </div>

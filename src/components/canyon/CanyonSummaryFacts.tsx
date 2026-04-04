@@ -14,6 +14,16 @@ function formatMin(min: number | null): string {
   return m === 0 ? `${h} 小時` : `${h} 小時 ${m} 分`;
 }
 
+function formatKm(km: number | null): string {
+  if (km === null) return "—";
+  return `${km} km`;
+}
+
+function formatMeters(m: number | null): string {
+  if (m === null) return "—";
+  return `${m} m`;
+}
+
 function FactRow({
   label,
   value,
@@ -48,10 +58,6 @@ export default function CanyonSummaryFacts({ facts }: Props) {
   ].filter(Boolean);
   const vatStr = vatParts.length > 0 ? vatParts.join(" ") : "—";
 
-  const ratingStr = facts.avg_rating !== null
-    ? `${facts.avg_rating} ★ (${facts.rating_count} 筆)`
-    : "—";
-
   const rapsStr = facts.max_raps_count !== null
     ? `${facts.max_raps_count} 個垂降`
     : "—";
@@ -61,27 +67,29 @@ export default function CanyonSummaryFacts({ facts }: Props) {
     : "—";
 
   return (
-    <div className="rounded-xl border border-[#D5DEC9] bg-[#FFFEF8] p-4 text-sm">
+    <div className="rounded-xl border border-[#D5DEC9] bg-[#FFFEF8] p-4 text-sm select-text">
       <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#9EB89B]">
         路線概覽
       </h3>
       <div className="divide-y divide-[#E6EDE0]">
-        <FactRow label="評分" value={ratingStr}
-          tooltip="社群探訪者對這條溪的整體推薦度 1-5" />
         <FactRow label="難度" value={vatStr}
-          tooltip="V=垂直/繩索, A=水域, T=時間承諾" />
+          tooltip="V=垂直/繩索, A=水域, T=時間承諾；依所有探訪紀錄統計出的代表值" />
         <FactRow label="垂降次數" value={rapsStr}
           tooltip="取所有探訪紀錄中的最大值，用於安全準備參考" />
         <FactRow label="最長繩距" value={rappelStr}
           tooltip="此數值取所有探訪紀錄中的最大值，用於安全準備參考" />
-        <FactRow label="接近" value={formatMin(facts.avg_approach_time_min)}
-          tooltip="從停車場走到入溪點的平均時間" />
-        <FactRow label="溪內行程" value={formatMin(facts.avg_tour_time_min)}
-          tooltip="在溪谷內移動的平均時間" />
-        <FactRow label="回程" value={formatMin(facts.avg_return_time_min)}
-          tooltip="從出溪點回到停車場的平均時間" />
+        <FactRow label="總落差" value={formatMeters(facts.avg_total_drop_m)}
+          tooltip="以每筆紀錄的最高點 - 最低點計算後，再取所有 GPX 的平均值" />
+        <FactRow label="總距離" value={formatKm(facts.avg_distance_km)}
+          tooltip="整趟行程距離，取所有 GPX 的平均值" />
         <FactRow label="總時間" value={formatMin(facts.total_time_min)}
           tooltip="接近 + 溪內行程 + 回程的加總" />
+        <FactRow label="接近" value={formatMin(facts.avg_approach_time_min)}
+          tooltip="從停車場走到入溪點的平均時間，取所有 GPX 的平均值" />
+        <FactRow label="溪內行程" value={formatMin(facts.avg_tour_time_min)}
+          tooltip="在溪谷內移動的平均時間，取所有 GPX 的平均值" />
+        <FactRow label="回程" value={formatMin(facts.avg_return_time_min)}
+          tooltip="從出溪點回到停車場的平均時間，取所有 GPX 的平均值" />
       </div>
       {facts.rating_count > 0 && (
         <p className="mt-3 text-xs text-[#9EB89B]">

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="CanyonNote" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>鹿寮坑溪</name>
+    <time>2025-09-07T23:20:00Z</time>
+  </metadata>
+  <trk>
+    <name>Luliao Creek</name>
+    <trkseg>
+      <trkpt lat="24.7204" lon="121.0976"><ele>412</ele><time>2025-09-07T23:20:00Z</time></trkpt>
+      <trkpt lat="24.7209" lon="121.0980"><ele>401</ele><time>2025-09-07T23:24:00Z</time></trkpt>
+      <trkpt lat="24.7214" lon="121.0985"><ele>389</ele><time>2025-09-07T23:28:00Z</time></trkpt>
+      <trkpt lat="24.7219" lon="121.0990"><ele>378</ele><time>2025-09-07T23:32:00Z</time></trkpt>
+      <trkpt lat="24.7224" lon="121.0994"><ele>366</ele><time>2025-09-07T23:36:00Z</time></trkpt>
+      <trkpt lat="24.7228" lon="121.0999"><ele>354</ele><time>2025-09-07T23:41:00Z</time></trkpt>
+      <trkpt lat="24.7233" lon="121.1003"><ele>342</ele><time>2025-09-07T23:45:00Z</time></trkpt>
+      <trkpt lat="24.7238" lon="121.1008"><ele>331</ele><time>2025-09-07T23:49:00Z</time></trkpt>
+      <trkpt lat="24.7242" lon="121.1012"><ele>320</ele><time>2025-09-07T23:54:00Z</time></trkpt>
+      <trkpt lat="24.7247" lon="121.1017"><ele>308</ele><time>2025-09-07T23:58:00Z</time></trkpt>
+      <trkpt lat="24.7251" lon="121.1022"><ele>296</ele><time>2025-09-08T00:03:00Z</time></trkpt>
+      <trkpt lat="24.7256" lon="121.1027"><ele>284</ele><time>2025-09-08T00:07:00Z</time></trkpt>
+      <trkpt lat="24.7260" lon="121.1032"><ele>273</ele><time>2025-09-08T00:11:00Z</time></trkpt>
+      <trkpt lat="24.7264" lon="121.1037"><ele>262</ele><time>2025-09-08T00:16:00Z</time></trkpt>
+      <trkpt lat="24.7269" lon="121.1041"><ele>251</ele><time>2025-09-08T00:20:00Z</time></trkpt>
+      <trkpt lat="24.7273" lon="121.1046"><ele>243</ele><time>2025-09-08T00:24:00Z</time></trkpt>
+      <trkpt lat="24.7277" lon="121.1051"><ele>236</ele><time>2025-09-08T00:29:00Z</time></trkpt>
+      <trkpt lat="24.7282" lon="121.1056"><ele>229</ele><time>2025-09-08T00:33:00Z</time></trkpt>
+      <trkpt lat="24.7286" lon="121.1061"><ele>222</ele><time>2025-09-08T00:37:00Z</time></trkpt>
+      <trkpt lat="24.7291" lon="121.1066"><ele>218</ele><time>2025-09-08T00:42:00Z</time></trkpt>
+      <trkpt lat="24.7295" lon="121.1070"><ele>213</ele><time>2025-09-08T00:46:00Z</time></trkpt>
+      <trkpt lat="24.7299" lon="121.1075"><ele>210</ele><time>2025-09-08T00:50:00Z</time></trkpt>
+      <trkpt lat="24.7303" lon="121.1080"><ele>208</ele><time>2025-09-08T00:55:00Z</time></trkpt>
+      <trkpt lat="24.7308" lon="121.1085"><ele>206</ele><time>2025-09-08T00:59:00Z</time></trkpt>
+    </trkseg>
+  </trk>
+</gpx>
