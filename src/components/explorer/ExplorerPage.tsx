@@ -117,6 +117,7 @@ export default function ExplorerPage({ routes }: ExplorerPageProps) {
           onClose={() => setIsPanelOpen(false)}
           panelWidth={panelWidth}
           onWidthChange={setPanelWidth}
+          onHoverPoint={setHoveredPoint}
         >
           <TripList
             trips={selectedRoute.trip_reports}

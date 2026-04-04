@@ -173,6 +173,8 @@ export interface ElevationChartProps {
   overlay?: boolean;
   /** Smaller layout for touch devices */
   mobileCompact?: boolean;
+  /** Special compact style for mobile info sheet */
+  compactMode?: "default" | "sheet";
 }
 
 export default function ElevationChart({
@@ -180,6 +182,7 @@ export default function ElevationChart({
   onHoverPoint,
   overlay = false,
   mobileCompact = false,
+  compactMode = "default",
 }: ElevationChartProps) {
   const chartData = useMemo(() => {
     const points = parsePoints(gpxData);
@@ -202,14 +205,17 @@ export default function ElevationChart({
   const yMax = Math.ceil((maxEle + padding) / 50) * 50;
 
   const compactOverlay = overlay && mobileCompact;
-  const svgHeight = compactOverlay ? 128 : overlay ? 192 : 280;
-  const xAxisHeight = compactOverlay ? 20 : overlay ? 26 : 36;
-  const brushHeight = compactOverlay ? 0 : overlay ? 22 : 28;
+  const sheetCompact = !overlay && mobileCompact && compactMode === "sheet";
+  const svgHeight = sheetCompact ? 180 : compactOverlay ? 128 : overlay ? 192 : 280;
+  const xAxisHeight = sheetCompact ? 24 : compactOverlay ? 20 : overlay ? 26 : 36;
+  const brushHeight = sheetCompact ? 0 : compactOverlay ? 0 : overlay ? 22 : 28;
   const chartMargin = overlay
     ? compactOverlay
       ? { top: 4, right: 4, left: 0, bottom: 0 }
       : { top: 4, right: 10, left: 2, bottom: 0 }
-    : { top: 10, right: 16, left: 8, bottom: 0 };
+    : sheetCompact
+      ? { top: 10, right: 10, left: 4, bottom: 0 }
+      : { top: 10, right: 16, left: 8, bottom: 0 };
 
   return (
     <div
@@ -218,7 +224,9 @@ export default function ElevationChart({
           ? compactOverlay
             ? "w-full overflow-hidden bg-white/95 px-0.5 pt-0.5 backdrop-blur-sm"
             : "w-full overflow-hidden bg-white/95 px-1 pt-1 backdrop-blur-sm"
-          : "w-full rounded-xl border border-[#C9D4BE] bg-[#EEF4EA] p-4"
+          : sheetCompact
+            ? "w-full bg-[#FFFEF8] px-2 py-2"
+            : "w-full rounded-xl border border-[#C9D4BE] bg-[#EEF4EA] p-4"
       }
     >
       <ResponsiveContainer width="100%" height={svgHeight}>
@@ -249,20 +257,20 @@ export default function ElevationChart({
             type="number"
             domain={["dataMin", "dataMax"]}
             tickFormatter={(v: number) => v.toFixed(1)}
-            label={{ value: "距離 (km)", position: "insideBottom", offset: compactOverlay ? 0 : -2, fontSize: compactOverlay ? 9 : 10, fill: "#5D725B" }}
-            tick={{ fontSize: compactOverlay ? 9 : 10, fill: "#5D725B" }}
+            label={{ value: "距離 (km)", position: "insideBottom", offset: compactOverlay ? 0 : -2, fontSize: sheetCompact || compactOverlay ? 9 : 10, fill: "#5D725B" }}
+            tick={{ fontSize: sheetCompact || compactOverlay ? 9 : 10, fill: "#5D725B" }}
             tickLine={false}
             height={xAxisHeight}
-            minTickGap={compactOverlay ? 18 : 8}
+            minTickGap={sheetCompact || compactOverlay ? 18 : 8}
           />
 
           <YAxis
             domain={[yMin, yMax]}
             tickFormatter={(v: number) => String(v)}
-            label={{ value: "海拔 (m)", angle: -90, position: "insideLeft", offset: compactOverlay ? 2 : overlay ? 8 : 12, fontSize: compactOverlay ? 9 : 10, fill: "#5D725B" }}
-            tick={{ fontSize: compactOverlay ? 9 : 10, fill: "#5D725B" }}
+            label={{ value: "海拔 (m)", angle: -90, position: "insideLeft", offset: compactOverlay ? 2 : overlay ? 8 : sheetCompact ? 6 : 12, fontSize: sheetCompact || compactOverlay ? 9 : 10, fill: "#5D725B" }}
+            tick={{ fontSize: sheetCompact || compactOverlay ? 9 : 10, fill: "#5D725B" }}
             tickLine={false}
-            width={compactOverlay ? 34 : overlay ? 48 : 56}
+            width={sheetCompact ? 38 : compactOverlay ? 34 : overlay ? 48 : 56}
           />
 
           <Tooltip content={<ElevationTooltip />} />
@@ -278,7 +286,7 @@ export default function ElevationChart({
             isAnimationActive={false}
           />
 
-          {!compactOverlay && (
+          {!compactOverlay && !sheetCompact && (
             <Brush
               dataKey="distKm"
               height={brushHeight}

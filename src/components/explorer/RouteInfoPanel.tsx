@@ -18,6 +18,7 @@ interface RouteInfoPanelProps {
   onClose: () => void;
   panelWidth: number;
   onWidthChange: (width: number) => void;
+  onHoverPoint?: (point: { lat: number; lng: number; time: string | null } | null) => void;
   children?: ReactNode;
 }
 
@@ -27,6 +28,7 @@ export default function RouteInfoPanel({
   onClose,
   panelWidth,
   onWidthChange,
+  onHoverPoint,
   children,
 }: RouteInfoPanelProps) {
   const facts = computeExplorerSummaryFacts(route.trip_reports);
@@ -90,7 +92,7 @@ export default function RouteInfoPanel({
   const entryLng = selectedTrip.entry_lng ?? route.entry_lng;
   const exitLat = selectedTrip.exit_lat ?? route.exit_lat;
   const exitLng = selectedTrip.exit_lng ?? route.exit_lng;
-  const mobilePanelHeight = mobileExpanded ? "min(78svh, calc(100svh - 56px))" : "35svh";
+  const mobilePanelHeight = mobileExpanded ? "min(82svh, calc(100svh - 56px))" : "44svh";
 
   return (
     <div
@@ -113,6 +115,17 @@ export default function RouteInfoPanel({
           }}
           aria-hidden="true"
         />
+      )}
+      {isMobile && selectedTrip.gpx_data && (
+        <div className="shrink-0 border-b border-[#E6EDE0] bg-[#EEF4EA] px-3 pb-2 pt-3">
+          <div className="mb-2 flex items-center justify-between px-1">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#678264]">路線地形圖</h3>
+            <span className="text-[11px] text-[#8AA087]">拖曳可同步地圖位置</span>
+          </div>
+          <div className="overflow-hidden rounded-xl border border-[#D5DEC9] bg-[#FFFEF8]">
+            <ElevationChart gpxData={selectedTrip.gpx_data} onHoverPoint={onHoverPoint} mobileCompact compactMode="sheet" />
+          </div>
+        </div>
       )}
       {isMobile && (
         <div className="shrink-0 border-b border-[#E6EDE0] px-4 pb-2 pt-2">
@@ -168,17 +181,6 @@ export default function RouteInfoPanel({
 
       {/* Content */}
       <div className={`flex-1 overflow-y-auto px-4 py-3 ${isMobile ? "space-y-3" : "space-y-4"}`}>
-        {isMobile && selectedTrip.gpx_data && (
-          <div className="overflow-hidden rounded-xl border border-[#D5DEC9] bg-[#EEF4EA]">
-            <div className="border-b border-[#D5DEC9] px-3 py-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#678264]">路線地形圖</h3>
-            </div>
-            <div className="px-2 py-2">
-              <ElevationChart gpxData={selectedTrip.gpx_data} mobileCompact />
-            </div>
-          </div>
-        )}
-
         {/* Star rating above the facts panel */}
         {facts.avg_rating !== null && (
           <div className={`flex items-center gap-2 ${isMobile ? "" : "pl-2"}`}>
@@ -188,7 +190,7 @@ export default function RouteInfoPanel({
         )}
 
         {/* Summary facts */}
-        <CanyonSummaryFacts facts={facts} />
+        <CanyonSummaryFacts facts={facts} mobileGrid={isMobile} />
 
         {/* Coordinates */}
          <div className="rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] p-3">
