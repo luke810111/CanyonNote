@@ -1,0 +1,20 @@
+=== t4-t5-t6-explorer-data evidence ===
+
+--- npx tsc --noEmit ---
+(no output = clean, exit 0)
+
+--- npm test ---
+> scout@0.1.0 test
+> vitest run
+
+ RUN  v4.1.2 C:/projects/CanyonNote
+
+ Test Files  4 passed (4)
+      Tests  32 passed (32)
+   Start at  16:09:06
+   Duration  654ms (transform 139ms, setup 0ms, import 214ms, tests 14ms, environment 1.88s)
+
+--- Files created ---
+src/lib/data/explorer.ts                     (getExplorerRoutes)
+src/lib/explorer/helpers.ts                  (searchRoutes, getDefaultTrack, computeTotalTime)
+src/lib/explorer/__tests__/helpers.test.ts   (9 tests covering all helpers)
