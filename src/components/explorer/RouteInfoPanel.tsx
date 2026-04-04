@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ExplorerRoute, ExplorerTripReport } from "@/types/canyon";
 import CanyonSummaryFacts from "@/components/canyon/CanyonSummaryFacts";
 import StarRating from "@/components/explorer/StarRating";
@@ -30,6 +30,35 @@ export default function RouteInfoPanel({
 }: RouteInfoPanelProps) {
   const facts = computeExplorerSummaryFacts(route.trip_reports);
   const resizingRef = useRef(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [mobileExpanded, setMobileExpanded] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+
+    const syncLayout = (matches: boolean) => {
+      setIsMobile(matches);
+      if (!matches) {
+        setMobileExpanded(false);
+      }
+    };
+
+    syncLayout(mediaQuery.matches);
+
+    const handleChange = (event: MediaQueryListEvent) => {
+      syncLayout(event.matches);
+    };
+
+    mediaQuery.addEventListener("change", handleChange);
+
+    return () => {
+      mediaQuery.removeEventListener("change", handleChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    setMobileExpanded(false);
+  }, [route.id, selectedTrip.id]);
 
   useEffect(() => {
     const handleMouseMove = (event: MouseEvent) => {
@@ -60,26 +89,61 @@ export default function RouteInfoPanel({
   const entryLng = selectedTrip.entry_lng ?? route.entry_lng;
   const exitLat = selectedTrip.exit_lat ?? route.exit_lat;
   const exitLng = selectedTrip.exit_lng ?? route.exit_lng;
+  const mobilePanelHeight = mobileExpanded ? "min(78svh, calc(100svh - 56px))" : "35svh";
 
   return (
     <div
-      className="fixed right-0 top-[48px] bottom-0 bg-[#FFFEF8] border-l border-[#D5DEC9] overflow-y-auto shadow-xl z-[1001] flex flex-col select-text"
-      style={{ width: `${panelWidth}px`, maxWidth: "calc(100vw - 48px)" }}
+      className={isMobile
+        ? "fixed inset-x-0 bottom-0 z-[1001] flex flex-col overflow-hidden rounded-t-3xl border-t border-[#D5DEC9] bg-[#FFFEF8] shadow-[0_-12px_30px_rgba(17,24,17,0.18)] select-text"
+        : "fixed bottom-0 right-0 top-[48px] z-[1001] flex flex-col overflow-y-auto border-l border-[#D5DEC9] bg-[#FFFEF8] shadow-xl select-text"
+      }
+      style={isMobile
+        ? { height: mobilePanelHeight, maxHeight: "calc(100svh - 48px)", transition: "height 0.25s ease" }
+        : { width: `${panelWidth}px`, maxWidth: "calc(100vw - 48px)" }
+      }
     >
-      <div
-        className="absolute left-0 top-0 bottom-0 w-2 cursor-col-resize bg-transparent hover:bg-[#D5DEC9]/40"
-        onMouseDown={() => {
-          resizingRef.current = true;
-          document.body.style.cursor = "col-resize";
-          document.body.style.userSelect = "none";
-        }}
-        aria-hidden="true"
-      />
+      {!isMobile && (
+        <div
+          className="absolute bottom-0 left-0 top-0 w-2 cursor-col-resize bg-transparent hover:bg-[#D5DEC9]/40"
+          onMouseDown={() => {
+            resizingRef.current = true;
+            document.body.style.cursor = "col-resize";
+            document.body.style.userSelect = "none";
+          }}
+          aria-hidden="true"
+        />
+      )}
+      {isMobile && (
+        <div className="shrink-0 border-b border-[#E6EDE0] px-4 pb-2 pt-2">
+          <button
+            type="button"
+            onClick={() => setMobileExpanded((value) => !value)}
+            className="mx-auto flex w-full max-w-[8rem] flex-col items-center gap-1 rounded-full px-3 py-1 text-xs text-[#678264] transition-colors hover:bg-[#F3F5EE] hover:text-[#1D2B1D]"
+            aria-label={mobileExpanded ? "收起路線資訊" : "展開路線資訊"}
+            aria-expanded={mobileExpanded}
+          >
+            <span className="h-1.5 w-12 rounded-full bg-[#D5DEC9]" />
+            <span className="flex items-center gap-1 font-medium tracking-wide">
+              <span
+                style={{
+                  display: "inline-block",
+                  transition: "transform 0.25s ease-in-out",
+                  transform: mobileExpanded ? "rotate(180deg)" : "rotate(0deg)",
+                  fontSize: "10px",
+                }}
+              >
+                ▲
+              </span>
+              {mobileExpanded ? "收起詳情" : "展開詳情"}
+            </span>
+          </button>
+        </div>
+      )}
       {/* Header */}
-      <div className="flex items-start justify-between gap-2 px-4 pt-4 pb-3 border-b border-[#E6EDE0] shrink-0">
-        <div className="min-w-0 pl-2">
-          <h2 className="text-lg font-bold text-[#1F331F] leading-tight truncate">{route.name}</h2>
-          <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-xs text-[#4E654D]">
+      <div className={`flex shrink-0 items-start justify-between gap-2 border-b border-[#E6EDE0] px-4 pb-3 ${isMobile ? "pt-3" : "pt-4"}`}>
+        <div className={`min-w-0 ${isMobile ? "" : "pl-2"}`}>
+          <h2 className="truncate text-lg font-bold leading-tight text-[#1F331F]">{route.name}</h2>
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#4E654D]">
             <span>{route.region}</span>
             {route.river_system && (
               <>
@@ -89,7 +153,7 @@ export default function RouteInfoPanel({
             )}
           </div>
           {route.description && (
-            <p className="mt-1 text-xs text-[#678264] line-clamp-2">{route.description}</p>
+            <p className={`mt-1 text-xs text-[#678264] ${isMobile && !mobileExpanded ? "line-clamp-2" : ""}`}>{route.description}</p>
           )}
         </div>
         <button
@@ -102,10 +166,10 @@ export default function RouteInfoPanel({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4">
+      <div className={`flex-1 overflow-y-auto px-4 py-3 ${isMobile ? "space-y-3" : "space-y-4"}`}>
         {/* Star rating above the facts panel */}
         {facts.avg_rating !== null && (
-          <div className="flex items-center gap-2 pl-2">
+          <div className={`flex items-center gap-2 ${isMobile ? "" : "pl-2"}`}>
             <StarRating rating={Math.round(facts.avg_rating)} />
             <span className="text-xs text-[#9EB89B]">{facts.avg_rating} / 5</span>
           </div>

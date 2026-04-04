@@ -32,6 +32,27 @@ export default function ExplorerPage({ routes }: ExplorerPageProps) {
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [hoveredPoint, setHoveredPoint] = useState<HoverPoint | null>(null);
   const [panelWidth, setPanelWidth] = useState(384);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+
+    const syncLayout = (matches: boolean) => {
+      setIsMobile(matches);
+    };
+
+    syncLayout(mediaQuery.matches);
+
+    const handleChange = (event: MediaQueryListEvent) => {
+      syncLayout(event.matches);
+    };
+
+    mediaQuery.addEventListener("change", handleChange);
+
+    return () => {
+      mediaQuery.removeEventListener("change", handleChange);
+    };
+  }, []);
 
   // Recompute filtered routes when query or source routes change
   useEffect(() => {
@@ -106,7 +127,7 @@ export default function ExplorerPage({ routes }: ExplorerPageProps) {
       )}
 
       {/* BOTTOM PANEL — elevation chart stays bottom-left and sits below route info panel */}
-      {isPanelOpen && selectedTrip?.gpx_data && (
+      {!isMobile && isPanelOpen && selectedTrip?.gpx_data && (
         <ElevationPanel gpxData={selectedTrip.gpx_data} onHoverPoint={setHoveredPoint} rightOffset={panelWidth} />
       )}
 
