@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ExplorerRoute, ExplorerTripReport } from "@/types/canyon";
 import CanyonSummaryFacts from "@/components/canyon/CanyonSummaryFacts";
+import ElevationChart from "@/components/elevation/ElevationChart";
 import StarRating from "@/components/explorer/StarRating";
 import { computeExplorerSummaryFacts } from "@/lib/explorer/summary";
 
@@ -167,6 +168,17 @@ export default function RouteInfoPanel({
 
       {/* Content */}
       <div className={`flex-1 overflow-y-auto px-4 py-3 ${isMobile ? "space-y-3" : "space-y-4"}`}>
+        {isMobile && selectedTrip.gpx_data && (
+          <div className="overflow-hidden rounded-xl border border-[#D5DEC9] bg-[#EEF4EA]">
+            <div className="border-b border-[#D5DEC9] px-3 py-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#678264]">路線地形圖</h3>
+            </div>
+            <div className="px-2 py-2">
+              <ElevationChart gpxData={selectedTrip.gpx_data} mobileCompact />
+            </div>
+          </div>
+        )}
+
         {/* Star rating above the facts panel */}
         {facts.avg_rating !== null && (
           <div className={`flex items-center gap-2 ${isMobile ? "" : "pl-2"}`}>
