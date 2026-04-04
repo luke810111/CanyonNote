@@ -171,12 +171,15 @@ export interface ElevationChartProps {
   onHoverPoint?: (point: HoverPoint | null) => void;
   /** Compact mode for overlay on map */
   overlay?: boolean;
+  /** Smaller layout for touch devices */
+  mobileCompact?: boolean;
 }
 
 export default function ElevationChart({
   gpxData,
   onHoverPoint,
   overlay = false,
+  mobileCompact = false,
 }: ElevationChartProps) {
   const chartData = useMemo(() => {
     const points = parsePoints(gpxData);
@@ -198,18 +201,23 @@ export default function ElevationChart({
   const yMin = Math.floor((minEle - padding) / 50) * 50;
   const yMax = Math.ceil((maxEle + padding) / 50) * 50;
 
-  const svgHeight = overlay ? 192 : 280;
-  const xAxisHeight = overlay ? 26 : 36;
-  const brushHeight = overlay ? 22 : 28;
+  const compactOverlay = overlay && mobileCompact;
+  const svgHeight = compactOverlay ? 128 : overlay ? 192 : 280;
+  const xAxisHeight = compactOverlay ? 20 : overlay ? 26 : 36;
+  const brushHeight = compactOverlay ? 0 : overlay ? 22 : 28;
   const chartMargin = overlay
-    ? { top: 4, right: 10, left: 2, bottom: 0 }
+    ? compactOverlay
+      ? { top: 4, right: 4, left: 0, bottom: 0 }
+      : { top: 4, right: 10, left: 2, bottom: 0 }
     : { top: 10, right: 16, left: 8, bottom: 0 };
 
   return (
     <div
-      className={
-        overlay
-          ? "w-full bg-white/95 px-1 pt-1 backdrop-blur-sm"
+        className={
+          overlay
+          ? compactOverlay
+            ? "w-full overflow-hidden bg-white/95 px-0.5 pt-0.5 backdrop-blur-sm"
+            : "w-full overflow-hidden bg-white/95 px-1 pt-1 backdrop-blur-sm"
           : "w-full rounded-xl border border-[#C9D4BE] bg-[#EEF4EA] p-4"
       }
     >
@@ -241,19 +249,20 @@ export default function ElevationChart({
             type="number"
             domain={["dataMin", "dataMax"]}
             tickFormatter={(v: number) => v.toFixed(1)}
-            label={{ value: "距離 (km)", position: "insideBottom", offset: -2, fontSize: 10, fill: "#5D725B" }}
-            tick={{ fontSize: 10, fill: "#5D725B" }}
+            label={{ value: "距離 (km)", position: "insideBottom", offset: compactOverlay ? 0 : -2, fontSize: compactOverlay ? 9 : 10, fill: "#5D725B" }}
+            tick={{ fontSize: compactOverlay ? 9 : 10, fill: "#5D725B" }}
             tickLine={false}
             height={xAxisHeight}
+            minTickGap={compactOverlay ? 18 : 8}
           />
 
           <YAxis
             domain={[yMin, yMax]}
             tickFormatter={(v: number) => String(v)}
-            label={{ value: "海拔 (m)", angle: -90, position: "insideLeft", offset: overlay ? 8 : 12, fontSize: 10, fill: "#5D725B" }}
-            tick={{ fontSize: 10, fill: "#5D725B" }}
+            label={{ value: "海拔 (m)", angle: -90, position: "insideLeft", offset: compactOverlay ? 2 : overlay ? 8 : 12, fontSize: compactOverlay ? 9 : 10, fill: "#5D725B" }}
+            tick={{ fontSize: compactOverlay ? 9 : 10, fill: "#5D725B" }}
             tickLine={false}
-            width={overlay ? 48 : 56}
+            width={compactOverlay ? 34 : overlay ? 48 : 56}
           />
 
           <Tooltip content={<ElevationTooltip />} />
@@ -269,14 +278,16 @@ export default function ElevationChart({
             isAnimationActive={false}
           />
 
-          <Brush
-            dataKey="distKm"
-            height={brushHeight}
-            stroke="#9DB69A"
-            fill="#DCE7D3"
-            travellerWidth={8}
-            tickFormatter={(v: number) => (typeof v === "number" ? v.toFixed(1) : "")}
-          />
+          {!compactOverlay && (
+            <Brush
+              dataKey="distKm"
+              height={brushHeight}
+              stroke="#9DB69A"
+              fill="#DCE7D3"
+              travellerWidth={8}
+              tickFormatter={(v: number) => (typeof v === "number" ? v.toFixed(1) : "")}
+            />
+          )}
         </AreaChart>
       </ResponsiveContainer>
     </div>

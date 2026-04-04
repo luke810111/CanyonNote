@@ -1,0 +1,18 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" fill="#162417"/>
+  <line x1="0" y1="210" x2="1200" y2="210" stroke="#2A3A2A" stroke-width="1"/>
+  <line x1="0" y1="420" x2="1200" y2="420" stroke="#2A3A2A" stroke-width="1"/>
+  <line x1="400" y1="0" x2="400" y2="630" stroke="#2A3A2A" stroke-width="1"/>
+  <line x1="800" y1="0" x2="800" y2="630" stroke="#2A3A2A" stroke-width="1"/>
+  <text x="100" y="220" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="400" letter-spacing="6" fill="#9EB89B" text-anchor="start">TAIWAN CANYONING ROUTES</text>
+  <text x="100" y="310" font-family="system-ui, -apple-system, sans-serif" font-size="72" font-weight="700" fill="#F2F7EF" text-anchor="start">建德筆記</text>
+  <text x="100" y="390" font-family="system-ui, -apple-system, sans-serif" font-size="52" font-weight="400" fill="#C8D7C5" text-anchor="start">CanyonNote</text>
+  <rect x="100" y="415" width="80" height="3" fill="#9EB89B" rx="2"/>
+  <text x="100" y="470" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="400" fill="#9EB89B" text-anchor="start">台灣溯溪路線資料庫</text>
+  <path d="M 900 200 L 1000 320 L 850 420 L 1050 500 L 1150 380 L 1100 200 Z" fill="#1F3220" opacity="0.8"/>
+  <path d="M 950 150 L 1100 300 L 1000 380 L 1150 450 L 1200 280 L 1200 150 Z" fill="#2A3A2A" opacity="0.6"/>
+  <circle cx="1050" cy="280" r="6" fill="#9EB89B" opacity="0.8"/>
+  <circle cx="980" cy="350" r="4" fill="#9EB89B" opacity="0.5"/>
+  <circle cx="1100" cy="350" r="5" fill="#9EB89B" opacity="0.6"/>
+  <text x="100" y="590" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="400" fill="#678264" text-anchor="start">canyonnote.com</text>
+</svg>

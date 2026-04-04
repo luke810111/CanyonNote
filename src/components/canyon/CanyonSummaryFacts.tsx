@@ -34,13 +34,13 @@ function FactRow({
   tooltip?: string;
 }) {
   return (
-    <div className="flex items-baseline gap-2 py-1 text-sm border-b border-[#E6EDE0] last:border-0">
-      <span className="w-36 shrink-0 font-medium text-[#678264]">{label}</span>
-      <span className="text-[#1D2B1D]">{value}</span>
+    <div className="flex flex-col gap-1 border-b border-[#E6EDE0] py-2 text-sm last:border-0 sm:flex-row sm:items-baseline sm:gap-2 sm:py-1">
+      <span className="font-medium text-[#678264] sm:w-36 sm:shrink-0">{label}</span>
+      <span className="min-w-0 text-[#1D2B1D]">{value}</span>
       {tooltip && (
-        <span className="ml-1 relative group cursor-help">
-          <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#D5DEC9] text-[#678264] text-[10px] font-bold leading-none">?</span>
-          <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 rounded-md bg-[#1D2B1D] text-[#F2F7EF] text-xs px-3 py-2 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 text-center shadow-lg">
+        <span className="group relative mt-1 inline-flex w-fit cursor-help items-center sm:ml-1 sm:mt-0">
+          <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#D5DEC9] text-[10px] font-bold leading-none text-[#678264]">?</span>
+          <span className="absolute bottom-full left-0 z-50 mb-2 hidden max-w-[min(14rem,calc(100vw-3rem))] rounded-md bg-[#1D2B1D] px-3 py-2 text-center text-xs text-[#F2F7EF] opacity-0 shadow-lg transition-opacity group-hover:opacity-100 sm:left-1/2 sm:block sm:w-56 sm:-translate-x-1/2">
             {tooltip}
           </span>
         </span>
@@ -67,7 +67,7 @@ export default function CanyonSummaryFacts({ facts }: Props) {
     : "—";
 
   return (
-    <div className="rounded-xl border border-[#D5DEC9] bg-[#FFFEF8] p-4 text-sm select-text">
+    <div className="min-w-0 rounded-xl border border-[#D5DEC9] bg-[#FFFEF8] p-4 text-sm select-text">
       <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#9EB89B]">
         路線概覽
       </h3>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 
 import { DEFAULT_TILE_LAYER, type TileLayerId } from "@/lib/tile-layers";
@@ -35,15 +35,40 @@ interface RouteMapWithChartProps {
 }
 
 // Total chart panel height = chart body + fold handle (32px)
-const CHART_BODY_HEIGHT = 222; // px — matches ElevationChart overlay svgHeight + padding
+const DESKTOP_CHART_BODY_HEIGHT = 222;
+const MOBILE_CHART_BODY_HEIGHT = 146;
 
 export default function RouteMapWithChart({ gpxData, color = "#FF6B35", waypoints }: RouteMapWithChartProps) {
   const [hoveredPoint, setHoveredPoint] = useState<HoverPoint | null>(null);
-  const [folded, setFolded] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [folded, setFolded] = useState(true);
   const [tileLayerId, setTileLayerId] = useState<TileLayerId>(DEFAULT_TILE_LAYER);
 
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+
+    const syncLayout = (matches: boolean) => {
+      setIsMobile(matches);
+      setFolded(matches);
+    };
+
+    syncLayout(mediaQuery.matches);
+
+    const handleChange = (event: MediaQueryListEvent) => {
+      syncLayout(event.matches);
+    };
+
+    mediaQuery.addEventListener("change", handleChange);
+
+    return () => {
+      mediaQuery.removeEventListener("change", handleChange);
+    };
+  }, []);
+
+  const chartBodyHeight = isMobile ? MOBILE_CHART_BODY_HEIGHT : DESKTOP_CHART_BODY_HEIGHT;
+
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full min-w-0 overflow-hidden">
       {/* Map — fills the entire container */}
       <DynMap
         gpxData={gpxData}
@@ -55,16 +80,16 @@ export default function RouteMapWithChart({ gpxData, color = "#FF6B35", waypoint
       />
 
       {/* Floating map layer switcher — top left, offset to clear Leaflet zoom control */}
-      <div className="absolute left-14 top-3 z-[500]">
+      <div className="absolute left-3 top-3 z-[500] sm:left-14">
         <DynLayerControl value={tileLayerId} onChange={setTileLayerId} />
       </div>
 
       {/* Elevation chart overlay panel — anchored to bottom of map */}
-      <div className="absolute bottom-0 left-0 right-0 z-[500]">
+      <div className="absolute bottom-0 left-0 right-0 z-[500] min-w-0 overflow-hidden">
         {/* Chart body — slides in/out via max-height transition */}
         <div
           style={{
-            maxHeight: folded ? 0 : CHART_BODY_HEIGHT,
+            maxHeight: folded ? 0 : chartBodyHeight,
             overflow: "hidden",
             transition: "max-height 0.3s ease-in-out",
           }}
@@ -73,15 +98,16 @@ export default function RouteMapWithChart({ gpxData, color = "#FF6B35", waypoint
             gpxData={gpxData}
             onHoverPoint={setHoveredPoint}
             overlay
+            mobileCompact={isMobile}
           />
         </div>
 
         {/* Fold handle — always visible */}
-        <div className="flex h-8 items-center justify-center border-t border-[#B0C4A8] bg-white/82 backdrop-blur-sm">
+        <div className="flex h-8 items-center justify-center border-t border-[#B0C4A8] bg-white/82 px-2 backdrop-blur-sm">
           <button
             onClick={() => setFolded((f) => !f)}
             aria-label={folded ? "展開海拔高度圖" : "收起海拔高度圖"}
-            className="flex items-center gap-1.5 rounded px-3 py-0.5 text-xs text-[#5D725B] transition-colors hover:bg-[#EEF4EA] hover:text-[#1D2B1D]"
+            className="flex items-center gap-1.5 rounded px-3 py-0.5 text-[11px] text-[#5D725B] transition-colors hover:bg-[#EEF4EA] hover:text-[#1D2B1D] sm:text-xs"
           >
             <span
               style={{

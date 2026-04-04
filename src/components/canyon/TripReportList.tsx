@@ -83,7 +83,7 @@ export default function TripReportList({ trips }: TripReportListProps) {
   return (
     <div>
       <h3 className="mb-3 text-lg font-semibold text-[#1F331F]">探訪紀錄</h3>
-      <div className="relative space-y-3 pl-4 before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-[#D5DEC9]">
+      <div className="relative space-y-3 pl-3 before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-[#D5DEC9] sm:pl-4">
         {trips.map((trip) => {
           const gpxName = extractGpxName(trip.gpx_data) ?? "GPX 軌跡";
           const isOpen = openTripId === trip.id;
@@ -94,7 +94,7 @@ export default function TripReportList({ trips }: TripReportListProps) {
 
           return (
             <div key={trip.id} className="relative rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] p-4">
-              <div className="absolute -left-[1.125rem] top-5 h-2.5 w-2.5 rounded-full border-2 border-[#9EB89B] bg-white" />
+              <div className="absolute -left-4 top-5 h-2.5 w-2.5 rounded-full border-2 border-[#9EB89B] bg-white sm:-left-[1.125rem]" />
 
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
