@@ -1,0 +1,93 @@
+"use client";
+
+import type { CanyonSummaryFacts } from "@/types/canyon";
+
+interface Props {
+  facts: CanyonSummaryFacts;
+}
+
+function formatMin(min: number | null): string {
+  if (min === null) return "—";
+  if (min < 60) return `${min} 分`;
+  const h = Math.floor(min / 60);
+  const m = Math.round(min % 60);
+  return m === 0 ? `${h} 小時` : `${h} 小時 ${m} 分`;
+}
+
+function FactRow({
+  label,
+  value,
+  tooltip,
+}: {
+  label: string;
+  value: string;
+  tooltip?: string;
+}) {
+  return (
+    <div className="flex items-baseline gap-2 py-1 text-sm border-b border-[#E6EDE0] last:border-0">
+      <span className="w-36 shrink-0 font-medium text-[#678264]">{label}</span>
+      <span className="text-[#1D2B1D]">{value}</span>
+      {tooltip && (
+        <span className="ml-1 relative group cursor-help">
+          <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#D5DEC9] text-[#678264] text-[10px] font-bold leading-none">?</span>
+          <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 rounded-md bg-[#1D2B1D] text-[#F2F7EF] text-xs px-3 py-2 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 text-center shadow-lg">
+            {tooltip}
+          </span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+export default function CanyonSummaryFacts({ facts }: Props) {
+  // V-A-T string
+  const vatParts = [
+    facts.avg_v_rating != null ? `V${facts.avg_v_rating}` : null,
+    facts.avg_a_rating != null ? `A${facts.avg_a_rating}` : null,
+    facts.mode_t_rating != null ? `T${facts.mode_t_rating}` : null,
+  ].filter(Boolean);
+  const vatStr = vatParts.length > 0 ? vatParts.join(" ") : "—";
+
+  const ratingStr = facts.avg_rating !== null
+    ? `${facts.avg_rating} ★ (${facts.rating_count} 筆)`
+    : "—";
+
+  const rapsStr = facts.max_raps_count !== null
+    ? `${facts.max_raps_count} 個垂降`
+    : "—";
+
+  const rappelStr = facts.max_longest_rappel_m !== null
+    ? `${facts.max_longest_rappel_m} m`
+    : "—";
+
+  return (
+    <div className="rounded-xl border border-[#D5DEC9] bg-[#FFFEF8] p-4 text-sm">
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#9EB89B]">
+        路線概覽
+      </h3>
+      <div className="divide-y divide-[#E6EDE0]">
+        <FactRow label="評分" value={ratingStr}
+          tooltip="社群探訪者對這條溪的整體推薦度 1-5" />
+        <FactRow label="難度" value={vatStr}
+          tooltip="V=垂直/繩索, A=水域, T=時間承諾" />
+        <FactRow label="垂降次數" value={rapsStr}
+          tooltip="取所有探訪紀錄中的最大值，用於安全準備參考" />
+        <FactRow label="最長繩距" value={rappelStr}
+          tooltip="此數值取所有探訪紀錄中的最大值，用於安全準備參考" />
+        <FactRow label="接近" value={formatMin(facts.avg_approach_time_min)}
+          tooltip="從停車場走到入溪點的平均時間" />
+        <FactRow label="溪內行程" value={formatMin(facts.avg_tour_time_min)}
+          tooltip="在溪谷內移動的平均時間" />
+        <FactRow label="回程" value={formatMin(facts.avg_return_time_min)}
+          tooltip="從出溪點回到停車場的平均時間" />
+        <FactRow label="總時間" value={formatMin(facts.total_time_min)}
+          tooltip="接近 + 溪內行程 + 回程的加總" />
+      </div>
+      {facts.rating_count > 0 && (
+        <p className="mt-3 text-xs text-[#9EB89B]">
+          基於 {facts.rating_count} 筆探訪紀錄平均
+        </p>
+      )}
+    </div>
+  );
+}

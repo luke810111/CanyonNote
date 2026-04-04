@@ -1,0 +1,26 @@
+=== TypeScript Check ===
+npx tsc --noEmit -> 0 errors
+
+=== Next.js Build ===
+npm run build
+
+Route (app)                              Size     First Load JS
+/ (Dynamic)                              5.44 kB         111 kB
+/_not-found (Static)                     144 B           106 kB
+/canyons/[slug] (Dynamic)               3.49 kB         113 kB
+
+Build completed: Compiled, Types checked, Static pages (5/5) all OK.
+
+=== Files Created / Modified ===
+src/app/page.tsx                                 -> Server Component (replaced card-grid with ExplorerPage)
+src/lib/explorer/summary.ts                      -> Pure computeExplorerSummaryFacts() (client-safe)
+src/components/explorer/ExplorerPage.tsx         -> Main Client Component (state owner)
+src/components/explorer/ExplorerMap.tsx          -> Leaflet fullscreen map with all gray tracks + yellow selected
+src/components/explorer/SearchBar.tsx            -> Search input with clear button
+src/components/explorer/RouteInfoPanel.tsx       -> Right-side info panel with coords, facts, children slot
+src/components/explorer/TripList.tsx             -> Expandable trip report cards with GPX switch
+src/components/explorer/StarRating.tsx           -> 5-star display component
+src/components/explorer/ElevationPanel.tsx       -> Bottom elevation chart panel (fixed)
+src/components/canyon/CanyonSummaryFacts.tsx     -> Updated: added 6 required tooltips
+
+Date: 2026-04-04
