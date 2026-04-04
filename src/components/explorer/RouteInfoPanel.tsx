@@ -92,7 +92,7 @@ export default function RouteInfoPanel({
   const entryLng = selectedTrip.entry_lng ?? route.entry_lng;
   const exitLat = selectedTrip.exit_lat ?? route.exit_lat;
   const exitLng = selectedTrip.exit_lng ?? route.exit_lng;
-  const mobilePanelHeight = mobileExpanded ? "min(82svh, calc(100svh - 56px))" : "44svh";
+  const mobilePanelHeight = mobileExpanded ? "calc(100svh - 48px)" : "50svh";
 
   return (
     <div
@@ -145,19 +145,15 @@ export default function RouteInfoPanel({
       {/* Header */}
       <div className={`flex shrink-0 items-start justify-between gap-2 border-b border-[#E6EDE0] px-4 pb-3 ${isMobile ? "pt-3" : "pt-4"}`}>
         <div className={`min-w-0 ${isMobile ? "" : "pl-2"}`}>
-          <h2 className="truncate text-lg font-bold leading-tight text-[#1F331F]">{route.name}</h2>
-          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#4E654D]">
-            <span>{route.region}</span>
-            {route.river_system && (
-              <>
-                <span className="text-[#D5DEC9]">·</span>
-                <span>{route.river_system}</span>
-              </>
+          <div className="flex items-center gap-2">
+            <h2 className="truncate text-lg font-bold leading-tight text-[#1F331F]">{route.name}</h2>
+            {facts.avg_rating !== null && (
+              <div className="flex shrink-0 items-center gap-1.5">
+                <StarRating rating={Math.round(facts.avg_rating)} />
+                <span className="text-xs text-[#9EB89B]">{facts.avg_rating} / 5</span>
+              </div>
             )}
           </div>
-          {route.description && (
-            <p className={`mt-1 text-xs text-[#678264] ${isMobile && !mobileExpanded ? "line-clamp-2" : ""}`}>{route.description}</p>
-          )}
         </div>
         <button
           onClick={onClose}
@@ -170,11 +166,20 @@ export default function RouteInfoPanel({
 
       {/* Content */}
       <div className={`min-h-0 flex-1 overflow-y-auto px-4 py-3 ${isMobile ? "space-y-3" : "space-y-4"}`}>
-        {/* Star rating above the facts panel */}
-        {facts.avg_rating !== null && (
-          <div className={`flex items-center gap-2 ${isMobile ? "" : "pl-2"}`}>
-            <StarRating rating={Math.round(facts.avg_rating)} />
-            <span className="text-xs text-[#9EB89B]">{facts.avg_rating} / 5</span>
+        {(route.region || route.river_system || route.description) && (
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#4E654D]">
+              <span>{route.region}</span>
+              {route.river_system && (
+                <>
+                  <span className="text-[#D5DEC9]">·</span>
+                  <span>{route.river_system}</span>
+                </>
+              )}
+            </div>
+            {route.description && (
+              <p className={`text-xs text-[#678264] ${isMobile && !mobileExpanded ? "line-clamp-2" : ""}`}>{route.description}</p>
+            )}
           </div>
         )}
 
