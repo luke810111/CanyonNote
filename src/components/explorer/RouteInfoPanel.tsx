@@ -169,7 +169,7 @@ export default function RouteInfoPanel({
       </div>
 
       {/* Content */}
-      <div className={`flex-1 overflow-y-auto px-4 py-3 ${isMobile ? "space-y-3" : "space-y-4"}`}>
+      <div className={`min-h-0 flex-1 overflow-y-auto px-4 py-3 ${isMobile ? "space-y-3" : "space-y-4"}`}>
         {/* Star rating above the facts panel */}
         {facts.avg_rating !== null && (
           <div className={`flex items-center gap-2 ${isMobile ? "" : "pl-2"}`}>
@@ -202,21 +202,21 @@ export default function RouteInfoPanel({
           </div>
         </div>
 
-        {isMobile && selectedTrip.gpx_data && (
-          <section className="overflow-hidden rounded-xl border border-[#D5DEC9] bg-[#EEF4EA]">
-            <div className="flex items-center justify-between border-b border-[#D5DEC9] px-3 py-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#678264]">海拔距離圖</h3>
-              <span className="text-[11px] text-[#8AA087]">拖曳可同步地圖位置</span>
-            </div>
-            <div className="h-[24svh] min-h-[180px] max-h-[220px] overflow-hidden bg-[#FFFEF8] px-2 py-2">
-              <ElevationChart gpxData={selectedTrip.gpx_data} onHoverPoint={onHoverPoint} mobileCompact compactMode="sheet" />
-            </div>
-          </section>
-        )}
-
         {/* Trip list slot */}
         {children}
       </div>
+
+      {isMobile && selectedTrip.gpx_data && (
+        <section className="shrink-0 overflow-hidden border-t border-[#D5DEC9] bg-[#EEF4EA]">
+          <div className="flex items-center justify-between border-b border-[#D5DEC9] px-3 py-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#678264]">海拔距離圖</h3>
+            <span className="text-[11px] text-[#8AA087]">拖曳可同步地圖位置</span>
+          </div>
+          <div className="h-[24svh] min-h-[180px] max-h-[220px] overflow-hidden bg-[#FFFEF8] px-2 py-2">
+            <ElevationChart gpxData={selectedTrip.gpx_data} onHoverPoint={onHoverPoint} mobileCompact compactMode="sheet" />
+          </div>
+        </section>
+      )}
     </div>
   );
 }
