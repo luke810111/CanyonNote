@@ -66,6 +66,11 @@ function TooltipBadge({ tooltip, mobileGrid = false }: { tooltip: string; mobile
       >
         {tooltip}
       </span>
+      {open && (
+        <span className="fixed left-1/2 top-20 z-[9999] w-40 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-md bg-[#1D2B1D] px-3 py-4 text-center text-xs leading-relaxed text-[#F2F7EF] shadow-2xl">
+          {tooltip}
+        </span>
+      )}
     </span>
   );
 }
