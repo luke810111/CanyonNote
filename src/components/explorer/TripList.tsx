@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { ExplorerTripReport } from "@/types/canyon";
 import { computeTotalTime } from "@/lib/explorer/helpers";
 
@@ -25,6 +25,10 @@ interface TripListProps {
 
 export default function TripList({ trips, selectedTripId, onSelect }: TripListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(selectedTripId);
+
+  useEffect(() => {
+    setExpandedId(selectedTripId);
+  }, [selectedTripId]);
 
   if (trips.length === 0) {
     return <p className="text-sm text-[#9EB89B] px-1">無探訪紀錄</p>;

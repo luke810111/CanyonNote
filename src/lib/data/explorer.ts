@@ -111,7 +111,7 @@ export async function getExplorerRoutes(): Promise<ExplorerRoute[]> {
         .sort((a, b) => {
           const likeDiff = b.like_count - a.like_count;
           if (likeDiff !== 0) return likeDiff;
-          return String(b.trip_date) > String(a.trip_date) ? 1 : -1;
+          return b.trip_date.localeCompare(a.trip_date);
         })
         .map((t) => ({
           ...t,
