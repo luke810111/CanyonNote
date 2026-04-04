@@ -58,19 +58,14 @@ function TooltipBadge({ tooltip, mobileGrid = false }: { tooltip: string; mobile
         ?
       </button>
       <span
-        className={`absolute z-50 mb-2 rounded-md bg-[#1D2B1D] px-3 py-2 text-center text-xs text-[#F2F7EF] shadow-lg transition-opacity ${
+        className={`absolute rounded-md bg-[#1D2B1D] px-3 py-2 text-center text-xs leading-relaxed text-[#F2F7EF] shadow-lg transition-opacity ${
           mobileGrid
-            ? "bottom-full right-0 max-w-[min(15rem,calc(100vw-2rem))]"
-            : "bottom-full left-0 max-w-[min(14rem,calc(100vw-3rem))] sm:left-1/2 sm:w-56 sm:-translate-x-1/2"
-        } ${open ? "opacity-100" : "pointer-events-none opacity-0 group-hover:opacity-100"}`}
+            ? "left-full top-1/2 z-[9999] ml-2 w-40 max-w-[calc(100vw-5rem)] -translate-y-1/2"
+            : "bottom-full left-0 z-50 mb-2 max-w-[min(14rem,calc(100vw-3rem))] sm:left-1/2 sm:w-56 sm:-translate-x-1/2"
+        } ${mobileGrid ? (open ? "opacity-100" : "pointer-events-none opacity-0") : open ? "opacity-100" : "pointer-events-none opacity-0 group-hover:opacity-100"}`}
       >
         {tooltip}
       </span>
-      {open && (
-        <span className="fixed left-1/2 top-20 z-[9999] w-40 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-md bg-[#1D2B1D] px-3 py-4 text-center text-xs leading-relaxed text-[#F2F7EF] shadow-2xl">
-          {tooltip}
-        </span>
-      )}
     </span>
   );
 }

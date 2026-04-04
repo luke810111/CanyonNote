@@ -181,20 +181,8 @@ export default function RouteInfoPanel({
         {/* Summary facts */}
         <CanyonSummaryFacts facts={facts} mobileGrid={isMobile} />
 
-        {isMobile && selectedTrip.gpx_data && (
-          <div className="overflow-hidden rounded-xl border border-[#D5DEC9] bg-[#EEF4EA]">
-            <div className="flex items-center justify-between border-b border-[#D5DEC9] px-3 py-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#678264]">路線地形圖</h3>
-              <span className="text-[11px] text-[#8AA087]">拖曳可同步地圖位置</span>
-            </div>
-            <div className="bg-[#FFFEF8] px-2 py-2">
-              <ElevationChart gpxData={selectedTrip.gpx_data} onHoverPoint={onHoverPoint} mobileCompact compactMode="sheet" />
-            </div>
-          </div>
-        )}
-
         {/* Coordinates */}
-         <div className="rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] p-3">
+          <div className="rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] p-3">
           <h3 className="mb-2 text-xs font-semibold text-[#678264] uppercase tracking-wider">位置資訊</h3>
           <div className="space-y-1.5 text-xs">
             {parkingLat !== null && parkingLng !== null && (
@@ -213,6 +201,18 @@ export default function RouteInfoPanel({
             </div>
           </div>
         </div>
+
+        {isMobile && selectedTrip.gpx_data && (
+          <section className="overflow-hidden rounded-xl border border-[#D5DEC9] bg-[#EEF4EA]">
+            <div className="flex items-center justify-between border-b border-[#D5DEC9] px-3 py-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#678264]">海拔距離圖</h3>
+              <span className="text-[11px] text-[#8AA087]">拖曳可同步地圖位置</span>
+            </div>
+            <div className="h-[24svh] min-h-[180px] max-h-[220px] overflow-hidden bg-[#FFFEF8] px-2 py-2">
+              <ElevationChart gpxData={selectedTrip.gpx_data} onHoverPoint={onHoverPoint} mobileCompact compactMode="sheet" />
+            </div>
+          </section>
+        )}
 
         {/* Trip list slot */}
         {children}
