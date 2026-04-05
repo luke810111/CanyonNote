@@ -2,10 +2,8 @@
 
 import { useActionState, useState, type ChangeEvent } from "react";
 import { useFormStatus } from "react-dom";
-import {
-  submitTripReportAction,
-  initialContributionState,
-} from "@/lib/contributions/actions";
+import { submitTripReportAction } from "@/lib/contributions/actions";
+import { initialContributionState } from "@/lib/contributions/types";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */

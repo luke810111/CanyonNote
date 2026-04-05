@@ -3,14 +3,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-
-export type AuthActionState = {
-  error: string | null;
-};
-
-export const initialAuthActionState: AuthActionState = {
-  error: null,
-};
+import type { AuthActionState } from "./types";
 
 async function createSupabaseActionClient() {
   const cookieStore = await cookies();

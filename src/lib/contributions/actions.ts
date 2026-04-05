@@ -9,13 +9,7 @@ import { parseAndValidateGpx } from "@/lib/gpx/ingest";
 // Types
 // ---------------------------------------------------------------------------
 
-export type ContributionActionState = {
-  error: string | null;
-};
-
-export const initialContributionState: ContributionActionState = {
-  error: null,
-};
+import type { ContributionActionState } from "./types";
 
 // ---------------------------------------------------------------------------
 // Supabase client (same pattern as @/lib/auth/actions)

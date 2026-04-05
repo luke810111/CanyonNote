@@ -3,10 +3,8 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
-import {
-  initialAuthActionState,
-  loginAction,
-} from "@/lib/auth/actions";
+import { loginAction } from "@/lib/auth/actions";
+import { initialAuthActionState } from "@/lib/auth/types";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
