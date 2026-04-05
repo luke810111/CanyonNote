@@ -1,0 +1,13 @@
+Task 17 — V1.2.1.1 GPX-first 流程重構 + 地圖預覽 + 自動帶入
+
+Changed files:
+- src/components/contribute/ContributeForm.tsx
+
+Implementation summary:
+- 初始畫面僅保留 GPX 上傳區，其他投稿欄位在解析成功前完全隱藏。
+- client-side 使用 parseAndValidateGpx 驗證 GPX；失敗顯示錯誤且不展開表單。
+- 成功後顯示 Leaflet 簡化軌跡預覽、metrics 摘要，並自動帶入 trip_date。
+- 成功解析後鎖定已上傳 GPX，避免在展開表單後更換檔案。
+
+Build result:
+- npm run build: PASS

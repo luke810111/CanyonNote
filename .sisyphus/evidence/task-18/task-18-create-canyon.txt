@@ -1,0 +1,34 @@
+Task 18 — V1.2.1.1 投稿時可建立新 canyon
+=========================================
+
+## 實作摘要
+
+### ContributeForm.tsx 修改
+- 新增 `canyonMode` state："" | "select" | "create"
+- Canyon 選擇區改為 mode selector dropdown（選擇方式…/選擇現有溪谷/建立新溪谷）
+- canyonMode === "select" 時顯示現有 canyon dropdown（name="canyon_id"）
+- canyonMode === "create" 時顯示 name + region 輸入欄位（name="new_canyon_name", name="new_canyon_region"）
+
+### actions.ts 修改
+- import generateSlug from slug.ts
+- 讀取 canyon_mode 欄位決定流程
+- create 模式：validate name/region → generateSlug → INSERT canyon（含 created_by）→ 取得 id + slug
+- select 模式：讀取 canyon_id → 查詢 slug
+- slug 衝突（23505）時返回友善錯誤訊息
+- 原子化：若 GPX 解析失敗或 trip_report INSERT 失敗，自動 DELETE 剛建立的 canyon
+- redirect 統一使用 canyonSlug
+
+### 資料契約
+- Canyon 最小必填：name + region + slug + created_by
+- coords（entry_lat/lng, exit_lat/lng）允許為空
+
+### 原子化策略
+- 非 DB transaction，而是 application-level rollback
+- 記錄 createdCanyonId，若後續步驟失敗則 DELETE
+- 兩個 rollback 點：GPX 解析失敗、trip_report INSERT 失敗
+
+## Build 結果
+- npm run build: ✓ exit 0
+- Compiled successfully
+- No type errors
+- /contribute route: 6.54 kB → 112 kB First Load JS

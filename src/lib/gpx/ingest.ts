@@ -28,6 +28,7 @@ export interface GpxIngestResult {
   simplifiedTrack: SimplifiedTrackPoint[];
   metrics: RouteMetrics;
   waypoints: Waypoint[];
+  trip_date: string | null;
   error?: string;
 }
 
@@ -98,6 +99,7 @@ function makeError(message: string): GpxIngestResult {
       recordDate: "",
     },
     waypoints: [],
+    trip_date: null,
     error: message,
   };
 }
@@ -148,5 +150,6 @@ export function parseAndValidateGpx(gpxText: string): GpxIngestResult {
     simplifiedTrack,
     metrics,
     waypoints,
+    trip_date: metrics.recordDate || null,
   };
 }

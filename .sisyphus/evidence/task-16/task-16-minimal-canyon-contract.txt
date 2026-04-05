@@ -1,0 +1,13 @@
+Task 16 — minimal canyon insert contract evidence
+Date: 2026-04-05
+
+Database type contract:
+- src/types/database.types.ts lines 102-117
+  - canyons.Insert requires: `name`, `region`, `slug`
+  - `entry_lat`, `entry_lng`, `exit_lat`, `exit_lng` are now optional and nullable
+
+Related runtime type alignment:
+- src/types/canyon.ts lines 8-35 and 112-130 updated to allow nullable canyon entry/exit coordinates.
+
+Migration:
+- supabase/migrations/20260405150000_make_canyon_coords_nullable.sql

@@ -86,10 +86,10 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string | null
-          entry_lat: number
-          entry_lng: number
-          exit_lat: number
-          exit_lng: number
+          entry_lat: number | null
+          entry_lng: number | null
+          exit_lat: number | null
+          exit_lng: number | null
           id: string
           name: string
           parking_lat: number | null
@@ -103,10 +103,10 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
-          entry_lat: number
-          entry_lng: number
-          exit_lat: number
-          exit_lng: number
+          entry_lat?: number | null
+          entry_lng?: number | null
+          exit_lat?: number | null
+          exit_lng?: number | null
           id?: string
           name: string
           parking_lat?: number | null
@@ -120,10 +120,10 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
-          entry_lat?: number
-          entry_lng?: number
-          exit_lat?: number
-          exit_lng?: number
+          entry_lat?: number | null
+          entry_lng?: number | null
+          exit_lat?: number | null
+          exit_lng?: number | null
           id?: string
           name?: string
           parking_lat?: number | null

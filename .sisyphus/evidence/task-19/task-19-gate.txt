@@ -1,0 +1,5 @@
+﻿Task 19 Gate Summary
+- build: pass
+- test: pass with 1 allowed pre-existing failure (summary-facts.test.ts)
+- playwright list: pass
+- Gate M2.1: pass

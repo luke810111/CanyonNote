@@ -125,18 +125,22 @@ export default async function CanyonDetailPage({ params }: PageProps) {
                     </p>
                   </div>
                 ) : null}
-                <div className="min-w-0">
-                  <p className="text-[#678264]">入溪點</p>
-                  <p className="break-all font-mono text-xs">
-                    {canyon.entry_lat.toFixed(5)}, {canyon.entry_lng.toFixed(5)}
-                  </p>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[#678264]">出溪點</p>
-                  <p className="break-all font-mono text-xs">
-                    {canyon.exit_lat.toFixed(5)}, {canyon.exit_lng.toFixed(5)}
-                  </p>
-                </div>
+                {canyon.entry_lat != null && canyon.entry_lng != null ? (
+                  <div className="min-w-0">
+                    <p className="text-[#678264]">入溪點</p>
+                    <p className="break-all font-mono text-xs">
+                      {canyon.entry_lat.toFixed(5)}, {canyon.entry_lng.toFixed(5)}
+                    </p>
+                  </div>
+                ) : null}
+                {canyon.exit_lat != null && canyon.exit_lng != null ? (
+                  <div className="min-w-0">
+                    <p className="text-[#678264]">出溪點</p>
+                    <p className="break-all font-mono text-xs">
+                      {canyon.exit_lat.toFixed(5)}, {canyon.exit_lng.toFixed(5)}
+                    </p>
+                  </div>
+                ) : null}
               </div>
             </div>
 

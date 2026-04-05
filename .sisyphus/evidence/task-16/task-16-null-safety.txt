@@ -1,0 +1,14 @@
+Task 16 — detail page null safety + build evidence
+Date: 2026-04-05
+
+Detail page guard:
+- src/app/canyons/[slug]/page.tsx lines 128-143 now render entry/exit coordinates only when both lat/lng are non-null.
+- parking null guard was kept unchanged.
+
+Build result:
+- `npm run build` completed successfully after updating nullable canyon coordinate types.
+- Route `/canyons/[slug]` built successfully in Next.js production build.
+
+Test result:
+- `npm run test` still has one pre-existing failure in `src/lib/data/__tests__/summary-facts.test.ts`.
+- New Task 16 tests passed.

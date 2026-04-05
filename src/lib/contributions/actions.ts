@@ -4,6 +4,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { parseAndValidateGpx } from "@/lib/gpx/ingest";
+import { generateSlug } from "@/lib/utils/slug";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -62,7 +63,7 @@ export async function submitTripReportAction(
   }
 
   // ---------- extract fields ----------
-  const canyon_id = String(formData.get("canyon_id") ?? "").trim();
+  const canyonMode = String(formData.get("canyon_mode") ?? "").trim();
   const trip_date = String(formData.get("trip_date") ?? "").trim();
   const gpx_text = String(formData.get("gpx_text") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim() || null;
@@ -73,8 +74,61 @@ export async function submitTripReportAction(
   const t_rating = String(formData.get("t_rating") ?? "").trim() || null;
 
   // ---------- validate required ----------
-  if (!canyon_id || !trip_date || !gpx_text) {
+  if (!canyonMode || !trip_date || !gpx_text) {
     return { error: "溪谷、探訪日期與 GPX 檔案為必填。" };
+  }
+
+  // ---------- resolve canyon ----------
+  let canyonId: string;
+  let canyonSlug: string;
+  let createdCanyonId: string | null = null;
+
+  if (canyonMode === "create") {
+    const newCanyonName = String(formData.get("new_canyon_name") ?? "").trim();
+    const newCanyonRegion = String(formData.get("new_canyon_region") ?? "").trim();
+
+    if (!newCanyonName || !newCanyonRegion) {
+      return { error: "請填寫溪谷名稱與地區。" };
+    }
+
+    const slug = generateSlug(newCanyonName);
+
+    const { data: newCanyon, error: canyonError } = await supabase
+      .from("canyons")
+      .insert({
+        name: newCanyonName,
+        region: newCanyonRegion,
+        slug,
+        created_by: user.id,
+      })
+      .select("id, slug")
+      .single();
+
+    if (canyonError) {
+      if (canyonError.code === "23505") {
+        return { error: `溪谷名稱「${newCanyonName}」已存在，請使用不同名稱或選擇現有溪谷。` };
+      }
+      return { error: "建立溪谷失敗，請稍後再試。" };
+    }
+
+    canyonId = newCanyon.id;
+    canyonSlug = newCanyon.slug;
+    createdCanyonId = newCanyon.id;
+  } else if (canyonMode === "select") {
+    canyonId = String(formData.get("canyon_id") ?? "").trim();
+    if (!canyonId) {
+      return { error: "請選擇溪谷路線。" };
+    }
+
+    const { data: existing } = await supabase
+      .from("canyons")
+      .select("slug")
+      .eq("id", canyonId)
+      .single();
+
+    canyonSlug = existing?.slug ?? canyonId;
+  } else {
+    return { error: "請選擇投稿方式。" };
   }
 
   // ---------- optional numeric ratings ----------
@@ -98,14 +152,18 @@ export async function submitTripReportAction(
   const gpxResult = parseAndValidateGpx(gpx_text);
 
   if (gpxResult.error) {
+    // Rollback: delete newly created canyon if trip_report won't proceed
+    if (createdCanyonId) {
+      await supabase.from("canyons").delete().eq("id", createdCanyonId);
+    }
     return { error: gpxResult.error };
   }
 
   const { metrics, simplifiedTrack } = gpxResult;
 
-  // ---------- insert ----------
+  // ---------- insert trip_report ----------
   const { error: insertError } = await supabase.from("trip_reports").insert({
-    canyon_id,
+    canyon_id: canyonId,
     trip_date,
     gpx_data: gpx_text,
     simplified_track: simplifiedTrack,
@@ -124,15 +182,13 @@ export async function submitTripReportAction(
   });
 
   if (insertError) {
+    // Rollback: delete newly created canyon if trip_report insert failed
+    if (createdCanyonId) {
+      await supabase.from("canyons").delete().eq("id", createdCanyonId);
+    }
     return { error: insertError.message };
   }
 
   // ---------- redirect to canyon page ----------
-  const { data: canyon } = await supabase
-    .from("canyons")
-    .select("slug")
-    .eq("id", canyon_id)
-    .single();
-
-  redirect(`/canyons/${canyon?.slug ?? canyon_id}`);
+  redirect(`/canyons/${canyonSlug}`);
 }

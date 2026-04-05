@@ -1,0 +1,15 @@
+Task 16 — GPX time extraction evidence
+Date: 2026-04-05
+
+Files changed:
+- src/lib/gpx/ingest.ts
+- src/lib/gpx/__tests__/ingest.test.ts
+
+Observed result:
+- parseAndValidateGpx now returns `trip_date: string | null`.
+- valid fixture assertion passes: trip_date === "2025-10-18".
+- no-time GPX assertion passes: trip_date === null.
+
+Evidence source:
+- ingest.ts lines 26-32, 88-104, 148-154
+- ingest.test.ts contains both positive and null-path coverage

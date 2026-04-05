@@ -35,12 +35,31 @@ describe("parseAndValidateGpx", () => {
     expect(result.metrics.elevationGain).toBe(0);
     expect(result.metrics.elevationLoss).toBe(70);
     expect(result.simplifiedTrack.length).toBeGreaterThan(0);
+    expect(result.trip_date).toBe("2025-10-18");
     expect(result.simplifiedTrack[0]).toMatchObject({
       lat: expect.any(Number),
       lng: expect.any(Number),
       ele: expect.any(Number),
       time: expect.any(Number),
     });
+  });
+
+  it("returns null trip_date when GPX track points have no time tag", () => {
+    const gpxText = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="vitest">
+  <trk>
+    <name>No Time Track</name>
+    <trkseg>
+      <trkpt lat="24.1" lon="121.1"><ele>100</ele></trkpt>
+      <trkpt lat="24.2" lon="121.2"><ele>120</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>`;
+
+    const result = parseAndValidateGpx(gpxText);
+
+    expect(result.error).toBeUndefined();
+    expect(result.trip_date).toBeNull();
   });
 
   it("rejects empty string (error field has value)", () => {

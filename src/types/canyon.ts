@@ -14,10 +14,10 @@ export interface CanyonWithLatestTrip {
     description: string | null;
     parking_lat: number | null;
     parking_lng: number | null;
-    entry_lat: number;
-    entry_lng: number;
-    exit_lat: number;
-    exit_lng: number;
+    entry_lat: number | null;
+    entry_lng: number | null;
+    exit_lat: number | null;
+    exit_lng: number | null;
     created_at: string;
     updated_at: string;
     latest_trip: {
@@ -120,10 +120,10 @@ export interface ExplorerRoute {
     // Canyon-level fallback coordinates
     parking_lat: number | null;
     parking_lng: number | null;
-    entry_lat: number;
-    entry_lng: number;
-    exit_lat: number;
-    exit_lng: number;
+    entry_lat: number | null;
+    entry_lng: number | null;
+    exit_lat: number | null;
+    exit_lng: number | null;
     // All trip reports sorted by like_count DESC
     trip_reports: ExplorerTripReport[];
     // Convenience: the default selected trip (trip_reports[0] — highest like_count)
