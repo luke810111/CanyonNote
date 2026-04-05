@@ -119,6 +119,12 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
               <span className="hidden rounded-full border border-[#3B5237] bg-[#203120] px-3 py-1 text-[#F2F7EF] sm:inline-flex">
                 {authUser.displayName || authUser.email || "已登入"}
               </span>
+              <Link
+                href="/contribute"
+                className="rounded-full border border-[#9DB69A] px-3 py-1 font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417]"
+              >
+                投稿路線
+              </Link>
               <form action={logoutAction}>
                 <button
                   type="submit"

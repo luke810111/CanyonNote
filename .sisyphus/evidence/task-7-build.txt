@@ -1,0 +1,36 @@
+Next.js 15.5.14 — Production Build
+====================================
+
+> scout@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.14
+   - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 2.0s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (8/8)
+ ✓ Generating static pages (8/8)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ƒ /                                     115 kB         220 kB
+├ ○ /_not-found                            132 B         102 kB
+├ ○ /auth/login                          1.21 kB         107 kB
+├ ○ /auth/register                       1.26 kB         107 kB
+├ ƒ /canyons/[slug]                       5.4 kB         111 kB
+└ ƒ /contribute                          1.82 kB         107 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/255-ce5b5dc0b5b8f3aa.js       45.7 kB
+  ├ chunks/4bd1b696-409494caf8c83275.js  54.2 kB
+  └ other shared chunks (total)           2.2 kB
+
+ƒ Middleware                             86.2 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+Build exit code: 0
