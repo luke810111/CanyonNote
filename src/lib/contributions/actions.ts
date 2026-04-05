@@ -1,6 +1,7 @@
 "use server";
 
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { parseAndValidateGpx } from "@/lib/gpx/ingest";
@@ -190,5 +191,8 @@ export async function submitTripReportAction(
   }
 
   // ---------- redirect to canyon page ----------
+  revalidatePath("/");
+  revalidatePath(`/canyons/${canyonSlug}`);
+  revalidatePath("/contribute");
   redirect(`/canyons/${canyonSlug}`);
 }

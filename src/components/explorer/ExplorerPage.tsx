@@ -172,7 +172,7 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
       {showInfoFooter && (
         <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-[950] md:bottom-4 md:left-4 md:right-auto md:max-w-md">
           <div className="pointer-events-auto rounded-xl border border-[#2A3A2A] bg-[#162417]/90 px-4 py-3 text-[#C8D7C5] shadow-lg backdrop-blur-sm">
-            <p className="text-sm font-semibold text-[#F2F7EF]">關於建德筆記</p>
+            <p className="text-sm font-semibold text-[#F2F7EF]">台灣溪降路線資料庫</p>
             <p className="mt-1 text-xs leading-relaxed text-[#C8D7C5] sm:text-sm">
               台灣溯溪路線資料庫，整理社群的 GPX 軌跡與探訪紀錄，方便快速查看路線、海拔與歷次探訪資訊。
             </p>
@@ -181,10 +181,10 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
               <p>
                 意見回饋：{" "}
                 <a
-                  href="mailto:hello@canyonnote.com"
+                  href="mailto:canyonnote@gmail.com"
                   className="text-[#F2F7EF] underline underline-offset-2 hover:text-white"
                 >
-                  hello@canyonnote.com
+                  canyonnote@gmail.com
                 </a>
               </p>
             </div>
