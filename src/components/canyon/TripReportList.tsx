@@ -60,7 +60,7 @@ function formatDifficulty(trip: TripReport): string {
   const parts = [
     trip.v_rating != null ? `V${trip.v_rating}` : null,
     trip.a_rating != null ? `A${trip.a_rating}` : null,
-    trip.t_rating ? `T${trip.t_rating}` : null,
+    trip.t_rating != null ? `${trip.t_rating}` : null,
   ].filter(Boolean);
 
   return parts.length > 0 ? parts.join(" ") : "—";

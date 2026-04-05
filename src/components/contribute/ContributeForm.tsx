@@ -19,15 +19,6 @@ interface ContributeFormProps {
 /*  Constants                                                          */
 /* ------------------------------------------------------------------ */
 
-const WATER_LEVELS = [
-  { value: "", label: "不選擇" },
-  { value: "dry", label: "乾 (Dry)" },
-  { value: "low", label: "低水位 (Low)" },
-  { value: "normal", label: "正常 (Normal)" },
-  { value: "high", label: "高水位 (High)" },
-  { value: "crazy", label: "暴漲 (Crazy)" },
-];
-
 const T_RATINGS = [
   { value: "", label: "不選擇" },
   { value: "I", label: "I" },
@@ -80,7 +71,6 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
   const [fileName, setFileName] = useState("");
   const [gpxError, setGpxError] = useState<string | null>(null);
   const [preview, setPreview] = useState<GpxIngestResult | null>(null);
-  const [tripDate, setTripDate] = useState("");
   const [canyonMode, setCanyonMode] = useState<"" | "select" | "create">("");
 
   const previewTrack = useMemo<[number, number][]>(() => {
@@ -97,7 +87,6 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
       setGpxText("");
       setFileName("");
       setPreview(null);
-      setTripDate("");
       setGpxError(null);
       return;
     }
@@ -109,14 +98,19 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
     if (result.error) {
       setGpxText("");
       setPreview(null);
-      setTripDate("");
       setGpxError(result.error);
+      return;
+    }
+
+    if (!result.trip_date) {
+      setGpxText("");
+      setPreview(null);
+      setGpxError("此 GPX 無時間戳記，無法判斷探訪日期，不符合上傳資格");
       return;
     }
 
     setGpxText(text);
     setPreview(result);
-    setTripDate(result.trip_date ?? "");
     setGpxError(null);
   };
 
@@ -244,22 +238,6 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
             </div>
           )}
 
-          {/* ---------- Trip date ---------- */}
-          <div className="space-y-2">
-            <label htmlFor="trip_date" className="text-sm font-medium text-[#1F331F]">
-              探訪日期 *
-            </label>
-            <input
-              id="trip_date"
-              name="trip_date"
-              type="date"
-              required
-              value={tripDate}
-              onChange={(event) => setTripDate(event.target.value)}
-              className={inputCls}
-            />
-          </div>
-
           {/* ---------- Notes ---------- */}
           <div className="space-y-2">
             <label htmlFor="notes" className="text-sm font-medium text-[#1F331F]">
@@ -272,20 +250,6 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
               placeholder="溪況說明、特別注意事項…"
               className={inputCls}
             />
-          </div>
-
-          {/* ---------- Water level ---------- */}
-          <div className="space-y-2">
-            <label htmlFor="water_level" className="text-sm font-medium text-[#1F331F]">
-              水量
-            </label>
-            <select id="water_level" name="water_level" className={inputCls}>
-              {WATER_LEVELS.map((wl) => (
-                <option key={wl.value} value={wl.value}>
-                  {wl.label}
-                </option>
-              ))}
-            </select>
           </div>
 
           {/* ---------- Ratings ---------- */}

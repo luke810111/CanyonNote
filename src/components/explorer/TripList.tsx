@@ -70,7 +70,7 @@ function formatDifficulty(trip: ExplorerTripReport): string {
   const vatParts = [
     trip.v_rating != null ? `V${trip.v_rating}` : null,
     trip.a_rating != null ? `A${trip.a_rating}` : null,
-    trip.t_rating != null ? `T${trip.t_rating}` : null,
+    trip.t_rating != null ? `${trip.t_rating}` : null,
   ].filter(Boolean);
 
   return vatParts.length > 0 ? vatParts.join(" ") : "—";

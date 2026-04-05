@@ -65,18 +65,15 @@ export async function submitTripReportAction(
 
   // ---------- extract fields ----------
   const canyonMode = String(formData.get("canyon_mode") ?? "").trim();
-  const trip_date = String(formData.get("trip_date") ?? "").trim();
   const gpx_text = String(formData.get("gpx_text") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim() || null;
-  const water_level =
-    String(formData.get("water_level") ?? "").trim() || null;
   const v_rating_raw = String(formData.get("v_rating") ?? "").trim();
   const a_rating_raw = String(formData.get("a_rating") ?? "").trim();
   const t_rating = String(formData.get("t_rating") ?? "").trim() || null;
 
   // ---------- validate required ----------
-  if (!canyonMode || !trip_date || !gpx_text) {
-    return { error: "溪谷、探訪日期與 GPX 檔案為必填。" };
+  if (!canyonMode || !gpx_text) {
+    return { error: "請選擇溪谷並上傳 GPX 檔案。" };
   }
 
   // ---------- resolve canyon ----------
@@ -109,7 +106,7 @@ export async function submitTripReportAction(
       if (canyonError.code === "23505") {
         return { error: `溪谷名稱「${newCanyonName}」已存在，請使用不同名稱或選擇現有溪谷。` };
       }
-      return { error: "建立溪谷失敗，請稍後再試。" };
+      return { error: `建立溪谷失敗：${canyonError.message || "未知錯誤"}` };
     }
 
     canyonId = newCanyon.id;
@@ -161,6 +158,14 @@ export async function submitTripReportAction(
   }
 
   const { metrics, simplifiedTrack } = gpxResult;
+  const trip_date = gpxResult.trip_date;
+
+  if (!trip_date) {
+    if (createdCanyonId) {
+      await supabase.from("canyons").delete().eq("id", createdCanyonId);
+    }
+    return { error: "GPX 無時間戳記，無法確認探訪日期。" };
+  }
 
   // ---------- insert trip_report ----------
   const { error: insertError } = await supabase.from("trip_reports").insert({
@@ -175,7 +180,7 @@ export async function submitTripReportAction(
     max_elevation: metrics.maxElevation,
     min_elevation: metrics.minElevation,
     notes,
-    water_level,
+    water_level: null,
     v_rating,
     a_rating,
     t_rating,

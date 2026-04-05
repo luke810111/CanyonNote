@@ -105,7 +105,7 @@ export default function CanyonSummaryFacts({ facts, mobileGrid = false }: Props)
   const vatParts = [
     facts.avg_v_rating != null ? `V${facts.avg_v_rating}` : null,
     facts.avg_a_rating != null ? `A${facts.avg_a_rating}` : null,
-    facts.mode_t_rating != null ? `T${facts.mode_t_rating}` : null,
+    facts.mode_t_rating != null ? `${facts.mode_t_rating}` : null,
   ].filter(Boolean);
   const vatStr = vatParts.length > 0 ? vatParts.join(" ") : "—";
 

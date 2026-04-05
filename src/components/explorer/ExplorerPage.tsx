@@ -177,7 +177,7 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
               台灣溯溪路線資料庫，整理社群的 GPX 軌跡與探訪紀錄，方便快速查看路線、海拔與歷次探訪資訊。
             </p>
             <div className="mt-2 flex flex-col gap-1 text-[11px] text-[#9DB69A] sm:text-xs">
-              <p>⚠️ 目前為早期版本（v1.1.0.1），資料由社群整理，僅供參考。</p>
+              <p>⚠️ 目前為早期版本（V1.2.1.3），資料由社群整理，僅供參考。</p>
               <p>
                 意見回饋：{" "}
                 <a
