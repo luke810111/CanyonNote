@@ -7,6 +7,8 @@ import Link from "next/link";
 import type { ExplorerRoute } from "@/types/canyon";
 import type { HoverPoint } from "@/components/elevation/ElevationChart";
 import { searchRoutes } from "@/lib/explorer/helpers";
+import CardOverviewGrid from "@/components/explorer/CardOverviewGrid";
+import { sortRoutesForCardOverview } from "@/lib/explorer/helpers";
 import SearchBar from "@/components/explorer/SearchBar";
 import RouteInfoPanel from "@/components/explorer/RouteInfoPanel";
 import TripList from "@/components/explorer/TripList";
@@ -33,6 +35,7 @@ interface ExplorerPageProps {
 export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredRoutes, setFilteredRoutes] = useState<ExplorerRoute[]>(routes);
+  const [viewMode, setViewMode] = useState<"cards" | "map">("cards");
   const [selectedRoute, setSelectedRoute] = useState<ExplorerRoute | null>(null);
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
@@ -87,6 +90,58 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
     setIsPanelOpen(true);
   };
 
+  const viewModeTabs = (
+    <div className="flex gap-2">
+      <button
+        onClick={() => setViewMode("cards")}
+        className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+          viewMode === "cards"
+            ? "bg-[#162417] text-[#F2F7EF]"
+            : "border border-[#D2D9C8] bg-white text-[#3E4E3D] hover:bg-[#F0F5EC]"
+        }`}
+      >
+        卡片總覽
+      </button>
+      <button
+        onClick={() => setViewMode("map")}
+        className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+          viewMode === "map"
+            ? "bg-[#162417] text-[#F2F7EF]"
+            : "border border-[#D2D9C8] bg-white text-[#3E4E3D] hover:bg-[#F0F5EC]"
+        }`}
+      >
+        全域地圖
+      </button>
+    </div>
+  );
+
+  if (viewMode === "cards") {
+    const sortedFilteredRoutes = sortRoutesForCardOverview(filteredRoutes);
+
+    return (
+      <div className="min-h-screen bg-[#F6F4EE]">
+        <header className="border-b border-[#2A3A2A] bg-[#162417] text-[#F2F7EF]">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-6">
+            <p className="text-xs tracking-[0.2em] text-[#9EB89B]">TAIWAN CANYONING ROUTES</p>
+            <h1 className="text-2xl font-bold md:text-3xl">建德筆記 CanyonNote</h1>
+            <p className="text-sm text-[#C8D7C5]">探索台灣溪谷路線，快速查看 GPX 軌跡與地形資訊。</p>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-6xl px-6 py-8">
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            {viewModeTabs}
+            <SearchBar query={searchQuery} onChange={setSearchQuery} onSearch={setSearchQuery} />
+          </div>
+          <CardOverviewGrid
+            routes={sortedFilteredRoutes}
+            searchQuery={searchQuery}
+            onClearSearch={() => setSearchQuery("")}
+          />
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="relative h-screen w-screen overflow-hidden">
       {/* FULLSCREEN MAP — base layer */}
@@ -105,6 +160,7 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
         <h1 className="text-sm font-semibold text-[#F2F7EF] shrink-0">
           建德筆記 CanyonNote
         </h1>
+        {viewModeTabs}
         <SearchBar
           query={searchQuery}
           onChange={setSearchQuery}
@@ -177,7 +233,7 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
               台灣溯溪路線資料庫，整理社群的 GPX 軌跡與探訪紀錄，方便快速查看路線、海拔與歷次探訪資訊。
             </p>
             <div className="mt-2 flex flex-col gap-1 text-[11px] text-[#9DB69A] sm:text-xs">
-              <p>⚠️ 目前為早期版本（V1.2.1.3），資料由社群整理，僅供參考。</p>
+              <p>⚠️ 目前為早期版本（V1.2.1.5），資料由社群整理，僅供參考。</p>
               <p>
                 意見回饋：{" "}
                 <a
