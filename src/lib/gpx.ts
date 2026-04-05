@@ -14,6 +14,7 @@ export interface RouteMetrics {
   elevationLoss: number;
   maxElevation: number;
   minElevation: number;
+  totalDropM: number | null;
   recordDate: string;
 }
 
@@ -60,6 +61,7 @@ export function calculateRouteMetrics(points: TrackPoint[]): RouteMetrics {
       elevationLoss: 0,
       maxElevation: 0,
       minElevation: 0,
+      totalDropM: null,
       recordDate: "",
     };
   }
@@ -84,6 +86,9 @@ export function calculateRouteMetrics(points: TrackPoint[]): RouteMetrics {
   const elevations = points.map((point) => point.ele);
   const startTime = points.find((point) => point.time)?.time;
   const endTime = [...points].reverse().find((point) => point.time)?.time;
+  const totalDropM = points.length >= 2
+    ? Math.round(points[0].ele - points[points.length - 1].ele)
+    : null;
 
   const durationMin = startTime && endTime
     ? Math.max(0, Math.round((endTime.getTime() - startTime.getTime()) / 60000))
@@ -96,6 +101,7 @@ export function calculateRouteMetrics(points: TrackPoint[]): RouteMetrics {
     elevationLoss: Math.round(elevationLoss),
     maxElevation: Math.round(Math.max(...elevations)),
     minElevation: Math.round(Math.min(...elevations)),
+    totalDropM,
     recordDate: startTime ? startTime.toISOString().slice(0, 10) : "",
   };
 }

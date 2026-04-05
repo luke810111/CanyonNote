@@ -28,6 +28,11 @@ export interface GpxIngestResult {
   simplifiedTrack: SimplifiedTrackPoint[];
   metrics: RouteMetrics;
   waypoints: Waypoint[];
+  entryLat: number | null;
+  entryLng: number | null;
+  exitLat: number | null;
+  exitLng: number | null;
+  totalDropM: number | null;
   trip_date: string | null;
   error?: string;
 }
@@ -96,9 +101,15 @@ function makeError(message: string): GpxIngestResult {
       elevationLoss: 0,
       maxElevation: 0,
       minElevation: 0,
+      totalDropM: null,
       recordDate: "",
     },
     waypoints: [],
+    entryLat: null,
+    entryLng: null,
+    exitLat: null,
+    exitLng: null,
+    totalDropM: null,
     trip_date: null,
     error: message,
   };
@@ -150,6 +161,11 @@ export function parseAndValidateGpx(gpxText: string): GpxIngestResult {
     simplifiedTrack,
     metrics,
     waypoints,
+    entryLat: trackPoints.length > 0 ? trackPoints[0].lat : null,
+    entryLng: trackPoints.length > 0 ? trackPoints[0].lng : null,
+    exitLat: trackPoints.length > 0 ? trackPoints[trackPoints.length - 1].lat : null,
+    exitLng: trackPoints.length > 0 ? trackPoints[trackPoints.length - 1].lng : null,
+    totalDropM: metrics.totalDropM,
     trip_date: metrics.recordDate || null,
   };
 }

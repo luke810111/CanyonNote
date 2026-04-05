@@ -72,6 +72,12 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
   const [gpxError, setGpxError] = useState<string | null>(null);
   const [preview, setPreview] = useState<GpxIngestResult | null>(null);
   const [canyonMode, setCanyonMode] = useState<"" | "select" | "create">("");
+  const [entryLat, setEntryLat] = useState<string>("");
+  const [entryLng, setEntryLng] = useState<string>("");
+  const [exitLat, setExitLat] = useState<string>("");
+  const [exitLng, setExitLng] = useState<string>("");
+  const [totalDropM, setTotalDropM] = useState<string>("");
+  const [distanceKm, setDistanceKm] = useState<string>("");
 
   const previewTrack = useMemo<[number, number][]>(() => {
     if (!preview) {
@@ -111,6 +117,12 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
 
     setGpxText(text);
     setPreview(result);
+    setEntryLat(result.entryLat?.toString() ?? "");
+    setEntryLng(result.entryLng?.toString() ?? "");
+    setExitLat(result.exitLat?.toString() ?? "");
+    setExitLng(result.exitLng?.toString() ?? "");
+    setTotalDropM(result.totalDropM?.toString() ?? "");
+    setDistanceKm(result.metrics.distanceKm.toFixed(2));
     setGpxError(null);
   };
 
@@ -238,6 +250,146 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
             </div>
           )}
 
+          {/* ---------- Ratings & related fields ---------- */}
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-[#1F331F]">路線統計</p>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label htmlFor="distance_km" className="text-sm font-medium text-[#1F331F]">
+                  總距離（km）
+                </label>
+                <input
+                  id="distance_km"
+                  name="distance_km"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={distanceKm}
+                  onChange={(e) => setDistanceKm(e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="total_drop_m" className="text-sm font-medium text-[#1F331F]">
+                  總落差（m）
+                </label>
+                <input
+                  id="total_drop_m"
+                  name="total_drop_m"
+                  type="number"
+                  step="1"
+                  value={totalDropM}
+                  onChange={(e) => setTotalDropM(e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-[#1F331F]">位置座標</p>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-[#1F331F]">入溪點緯度</label>
+                <input
+                  name="entry_lat"
+                  type="number"
+                  step="any"
+                  value={entryLat}
+                  onChange={(e) => setEntryLat(e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-[#1F331F]">入溪點經度</label>
+                <input
+                  name="entry_lng"
+                  type="number"
+                  step="any"
+                  value={entryLng}
+                  onChange={(e) => setEntryLng(e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-[#1F331F]">出溪點緯度</label>
+                <input
+                  name="exit_lat"
+                  type="number"
+                  step="any"
+                  value={exitLat}
+                  onChange={(e) => setExitLat(e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-[#1F331F]">出溪點經度</label>
+                <input
+                  name="exit_lng"
+                  type="number"
+                  step="any"
+                  value={exitLng}
+                  onChange={(e) => setExitLng(e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-[#1F331F]">停車場緯度</label>
+                <input name="parking_lat" type="number" step="any" className={inputCls} />
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-[#1F331F]">停車場經度</label>
+                <input name="parking_lng" type="number" step="any" className={inputCls} />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-[#1F331F]">
+              時間（分鐘）<span className="ml-1 text-xs font-normal text-[#9DB69A]">V1.2.2.0 將自動計算</span>
+            </p>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-1">
+                <label htmlFor="approach_time_min" className="text-sm font-medium text-[#1F331F]">
+                  接近
+                </label>
+                <input id="approach_time_min" name="approach_time_min" type="number" min={0} className={inputCls} />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="tour_time_min" className="text-sm font-medium text-[#1F331F]">
+                  溯行
+                </label>
+                <input id="tour_time_min" name="tour_time_min" type="number" min={0} className={inputCls} />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="return_time_min" className="text-sm font-medium text-[#1F331F]">
+                  回程
+                </label>
+                <input id="return_time_min" name="return_time_min" type="number" min={0} className={inputCls} />
+              </div>
+            </div>
+          </div>
+
+          {/* ---------- Shuttle & notes ---------- */}
+          <div className="space-y-2">
+            <label htmlFor="rating" className="text-sm font-medium text-[#1F331F]">
+              推薦指數（1–5）
+            </label>
+            <input id="rating" name="rating" type="number" min={1} max={5} className={inputCls} />
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="shuttle_info" className="text-sm font-medium text-[#1F331F]">
+              接駁資訊
+            </label>
+            <textarea
+              id="shuttle_info"
+              name="shuttle_info"
+              rows={2}
+              placeholder="接駁方式說明（留空表示無接駁）"
+              className={inputCls}
+            />
+          </div>
+
           {/* ---------- Notes ---------- */}
           <div className="space-y-2">
             <label htmlFor="notes" className="text-sm font-medium text-[#1F331F]">
@@ -293,6 +445,29 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
                   </option>
                 ))}
               </select>
+            </div>
+          </div>
+
+          {/* ---------- Rappel details ---------- */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label htmlFor="raps_count" className="text-sm font-medium text-[#1F331F]">
+                垂降次數
+              </label>
+              <input id="raps_count" name="raps_count" type="number" min={0} className={inputCls} />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="longest_rappel_m" className="text-sm font-medium text-[#1F331F]">
+                最長繩距（m）
+              </label>
+              <input
+                id="longest_rappel_m"
+                name="longest_rappel_m"
+                type="number"
+                min={0}
+                step="0.1"
+                className={inputCls}
+              />
             </div>
           </div>
         </>

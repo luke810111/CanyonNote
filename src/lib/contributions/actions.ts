@@ -44,6 +44,13 @@ async function createSupabaseActionClient() {
   );
 }
 
+function parseNum(formData: FormData, key: string): number | null {
+  const val = String(formData.get(key) ?? "").trim();
+  if (!val) return null;
+  const n = Number(val);
+  return isNaN(n) ? null : n;
+}
+
 // ---------------------------------------------------------------------------
 // Action
 // ---------------------------------------------------------------------------
@@ -70,10 +77,39 @@ export async function submitTripReportAction(
   const v_rating_raw = String(formData.get("v_rating") ?? "").trim();
   const a_rating_raw = String(formData.get("a_rating") ?? "").trim();
   const t_rating = String(formData.get("t_rating") ?? "").trim() || null;
+  const entry_lat = parseNum(formData, "entry_lat");
+  const entry_lng = parseNum(formData, "entry_lng");
+  const exit_lat = parseNum(formData, "exit_lat");
+  const exit_lng = parseNum(formData, "exit_lng");
+  const parking_lat = parseNum(formData, "parking_lat");
+  const parking_lng = parseNum(formData, "parking_lng");
+  const total_drop_m = parseNum(formData, "total_drop_m");
+  const distance_km_override = parseNum(formData, "distance_km");
+  const approach_time_min = parseNum(formData, "approach_time_min");
+  const tour_time_min = parseNum(formData, "tour_time_min");
+  const return_time_min = parseNum(formData, "return_time_min");
+  const raps_count = parseNum(formData, "raps_count");
+  const longest_rappel_m = parseNum(formData, "longest_rappel_m");
+  const rating = parseNum(formData, "rating");
+  const shuttle_info = String(formData.get("shuttle_info") ?? "").trim() || null;
 
   // ---------- validate required ----------
   if (!canyonMode || !gpx_text) {
     return { error: "請選擇溪谷並上傳 GPX 檔案。" };
+  }
+
+  // ---------- GPX parse ----------
+  const gpxResult = parseAndValidateGpx(gpx_text);
+
+  if (gpxResult.error) {
+    return { error: gpxResult.error };
+  }
+
+  const { metrics, simplifiedTrack } = gpxResult;
+  const trip_date = gpxResult.trip_date;
+
+  if (!trip_date) {
+    return { error: "GPX 無時間戳記，無法確認探訪日期。" };
   }
 
   // ---------- resolve canyon ----------
@@ -98,6 +134,10 @@ export async function submitTripReportAction(
         region: newCanyonRegion,
         slug,
         created_by: user.id,
+        entry_lat: gpxResult.entryLat,
+        entry_lng: gpxResult.entryLng,
+        exit_lat: gpxResult.exitLat,
+        exit_lng: gpxResult.exitLng,
       })
       .select("id, slug")
       .single();
@@ -146,44 +186,37 @@ export async function submitTripReportAction(
     return { error: "A 等級應為 1–7。" };
   }
 
-  // ---------- GPX parse ----------
-  const gpxResult = parseAndValidateGpx(gpx_text);
-
-  if (gpxResult.error) {
-    // Rollback: delete newly created canyon if trip_report won't proceed
-    if (createdCanyonId) {
-      await supabase.from("canyons").delete().eq("id", createdCanyonId);
-    }
-    return { error: gpxResult.error };
-  }
-
-  const { metrics, simplifiedTrack } = gpxResult;
-  const trip_date = gpxResult.trip_date;
-
-  if (!trip_date) {
-    if (createdCanyonId) {
-      await supabase.from("canyons").delete().eq("id", createdCanyonId);
-    }
-    return { error: "GPX 無時間戳記，無法確認探訪日期。" };
-  }
-
   // ---------- insert trip_report ----------
   const { error: insertError } = await supabase.from("trip_reports").insert({
     canyon_id: canyonId,
     trip_date,
     gpx_data: gpx_text,
     simplified_track: simplifiedTrack,
-    distance_km: metrics.distanceKm,
+    distance_km: distance_km_override ?? metrics.distanceKm,
     duration_min: metrics.durationMin,
     elevation_gain: metrics.elevationGain,
     elevation_loss: metrics.elevationLoss,
     max_elevation: metrics.maxElevation,
     min_elevation: metrics.minElevation,
+    total_drop_m,
     notes,
     water_level: null,
     v_rating,
     a_rating,
     t_rating,
+    rating,
+    raps_count,
+    longest_rappel_m,
+    approach_time_min,
+    tour_time_min,
+    return_time_min,
+    entry_lat,
+    entry_lng,
+    exit_lat,
+    exit_lng,
+    parking_lat,
+    parking_lng,
+    shuttle_info,
     created_by: user.id,
   });
 

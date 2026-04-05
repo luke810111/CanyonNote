@@ -272,12 +272,14 @@ export type Database = {
           raps_count: number | null
           rating: number | null
           return_time_min: number | null
-          simplified_track: Json | null
-          t_rating: string | null
-          tour_time_min: number | null
-          trip_date: string
-          v_rating: number | null
-          water_level: string | null
+           simplified_track: Json | null
+           shuttle_info: string | null
+           t_rating: string | null
+           total_drop_m: number | null
+           tour_time_min: number | null
+           trip_date: string
+           v_rating: number | null
+           water_level: string | null
         }
         Insert: {
           a_rating?: number | null
@@ -305,12 +307,14 @@ export type Database = {
           raps_count?: number | null
           rating?: number | null
           return_time_min?: number | null
-          simplified_track?: Json | null
-          t_rating?: string | null
-          tour_time_min?: number | null
-          trip_date: string
-          v_rating?: number | null
-          water_level?: string | null
+           simplified_track?: Json | null
+           shuttle_info?: string | null
+           t_rating?: string | null
+           total_drop_m?: number | null
+           tour_time_min?: number | null
+           trip_date: string
+           v_rating?: number | null
+           water_level?: string | null
         }
         Update: {
           a_rating?: number | null
@@ -338,12 +342,14 @@ export type Database = {
           raps_count?: number | null
           rating?: number | null
           return_time_min?: number | null
-          simplified_track?: Json | null
-          t_rating?: string | null
-          tour_time_min?: number | null
-          trip_date?: string
-          v_rating?: number | null
-          water_level?: string | null
+           simplified_track?: Json | null
+           shuttle_info?: string | null
+           t_rating?: string | null
+           total_drop_m?: number | null
+           tour_time_min?: number | null
+           trip_date?: string
+           v_rating?: number | null
+           water_level?: string | null
         }
         Relationships: [
           {
