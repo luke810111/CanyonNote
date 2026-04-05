@@ -50,7 +50,7 @@ export default async function ContributePage() {
           投稿探訪紀錄
         </h1>
         <p className="mt-3 text-sm leading-6 text-[#587155]">
-          分享你的溯溪 GPX 軌跡與探訪紀錄，讓更多人受益。
+          分享你的溪降 GPX 軌跡與探訪紀錄，讓更多人受益。
         </p>
 
         <div className="mt-8">

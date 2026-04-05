@@ -13,6 +13,7 @@ import SearchBar from "@/components/explorer/SearchBar";
 import RouteInfoPanel from "@/components/explorer/RouteInfoPanel";
 import TripList from "@/components/explorer/TripList";
 import ElevationPanel from "@/components/explorer/ElevationPanel";
+import CanyonNoteLogo from "@/components/brand/CanyonNoteLogo";
 import { logoutAction } from "@/lib/auth/actions";
 
 const ExplorerMap = dynamic(() => import("@/components/explorer/ExplorerMap"), {
@@ -120,18 +121,50 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
 
     return (
       <div className="min-h-screen bg-[#F6F4EE]">
-        <header className="border-b border-[#2A3A2A] bg-[#162417] text-[#F2F7EF]">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-6">
-            <p className="text-xs tracking-[0.2em] text-[#9EB89B]">TAIWAN CANYONING ROUTES</p>
-            <h1 className="text-2xl font-bold md:text-3xl">建德筆記 CanyonNote</h1>
-            <p className="text-sm text-[#C8D7C5]">探索台灣溪谷路線，快速查看 GPX 軌跡與地形資訊。</p>
+        <div className="sticky top-0 z-50 flex items-center gap-3 bg-[#162417] px-4 py-2">
+          <CanyonNoteLogo />
+          {viewModeTabs}
+          <SearchBar
+            query={searchQuery}
+            onChange={setSearchQuery}
+            onSearch={setSearchQuery}
+          />
+          <span className="hidden shrink-0 text-xs text-[#9DB69A] sm:block">
+            {filteredRoutes.length} 條路線
+          </span>
+          <div className="ml-auto flex items-center gap-2 text-xs sm:text-sm">
+            {authUser ? (
+              <>
+                <span className="hidden rounded-full border border-[#3B5237] bg-[#203120] px-3 py-1 text-[#F2F7EF] sm:inline-flex">
+                  {authUser.displayName || authUser.email || "已登入"}
+                </span>
+                <Link
+                  href="/contribute"
+                  className="rounded-full border border-[#9DB69A] px-3 py-1 font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417]"
+                >
+                  投稿路線
+                </Link>
+                <form action={logoutAction}>
+                  <button
+                    type="submit"
+                    className="rounded-full border border-[#9DB69A] px-3 py-1 font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417]"
+                  >
+                    登出
+                  </button>
+                </form>
+              </>
+            ) : (
+              <Link
+                href="/auth/login"
+                className="rounded-full border border-[#9DB69A] px-3 py-1 font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417]"
+              >
+                登入
+              </Link>
+            )}
           </div>
-        </header>
+        </div>
+        {/* Cards grid */}
         <main className="mx-auto w-full max-w-6xl px-6 py-8">
-          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            {viewModeTabs}
-            <SearchBar query={searchQuery} onChange={setSearchQuery} onSearch={setSearchQuery} />
-          </div>
           <CardOverviewGrid
             routes={sortedFilteredRoutes}
             searchQuery={searchQuery}
@@ -157,9 +190,7 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
 
       {/* TOP BAR — title + search */}
       <div className="absolute left-0 right-0 top-0 z-[1000] flex items-center gap-3 bg-[#162417]/90 px-4 py-2 backdrop-blur-sm">
-        <h1 className="text-sm font-semibold text-[#F2F7EF] shrink-0">
-          建德筆記 CanyonNote
-        </h1>
+        <CanyonNoteLogo />
         {viewModeTabs}
         <SearchBar
           query={searchQuery}
@@ -230,7 +261,7 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
           <div className="pointer-events-auto rounded-xl border border-[#2A3A2A] bg-[#162417]/90 px-4 py-3 text-[#C8D7C5] shadow-lg backdrop-blur-sm">
             <p className="text-sm font-semibold text-[#F2F7EF]">台灣溪降路線資料庫</p>
             <p className="mt-1 text-xs leading-relaxed text-[#C8D7C5] sm:text-sm">
-              台灣溯溪路線資料庫，整理社群的 GPX 軌跡與探訪紀錄，方便快速查看路線、海拔與歷次探訪資訊。
+              台灣溪降路線資料庫，整理社群的 GPX 軌跡與探訪紀錄，方便快速查看路線、海拔與歷次探訪資訊。
             </p>
             <div className="mt-2 flex flex-col gap-1 text-[11px] text-[#9DB69A] sm:text-xs">
               <p>⚠️ 目前為早期版本（V1.2.1.5），資料由社群整理，僅供參考。</p>

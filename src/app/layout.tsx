@@ -17,28 +17,28 @@ export const metadata: Metadata = {
     default: "建德筆記 CanyonNote",
     template: "%s | 建德筆記 CanyonNote",
   },
-  description: "台灣溯溪路線資料庫。瀏覽溪谷路線、查看 GPX 軌跡與地形資訊、比較歷次探訪紀錄。",
+  description: "台灣溪降路線資料庫。瀏覽溪谷路線、查看 GPX 軌跡與地形資訊、比較歷次探訪紀錄。",
   metadataBase: new URL("https://canyonnote.com"),
   openGraph: {
     type: "website",
     url: "https://canyonnote.com",
     siteName: "建德筆記 CanyonNote",
     title: "建德筆記 CanyonNote",
-    description: "台灣溯溪路線資料庫。瀏覽溪谷路線、查看 GPX 軌跡與地形資訊、比較歷次探訪紀錄。",
+    description: "台灣溪降路線資料庫。瀏覽溪谷路線、查看 GPX 軌跡與地形資訊、比較歷次探訪紀錄。",
     locale: "zh_TW",
     images: [
       {
         url: "/og-image.svg",
         width: 1200,
         height: 630,
-        alt: "建德筆記 CanyonNote — 台灣溯溪路線資料庫",
+        alt: "建德筆記 CanyonNote — 台灣溪降路線資料庫",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
     title: "建德筆記 CanyonNote",
-    description: "台灣溯溪路線資料庫。瀏覽溪谷路線、查看 GPX 軌跡與地形資訊、比較歷次探訪紀錄。",
+    description: "台灣溪降路線資料庫。瀏覽溪谷路線、查看 GPX 軌跡與地形資訊、比較歷次探訪紀錄。",
     images: ["/og-image.svg"],
   },
   icons: {

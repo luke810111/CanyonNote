@@ -1,0 +1,113 @@
+"use client";
+
+import { useState } from "react";
+import dynamic from "next/dynamic";
+import type { TripReport, CanyonSummaryFacts as SummaryFactsType } from "@/types/canyon";
+import CanyonSummaryFacts from "@/components/canyon/CanyonSummaryFacts";
+import TripReportList from "@/components/canyon/TripReportList";
+
+const RouteMapWithChart = dynamic(() => import("@/components/RouteMapWithChart"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full w-full items-center justify-center bg-[#DCE7D3] text-sm text-[#3E4E3D]">
+      地圖載入中...
+    </div>
+  ),
+});
+
+interface CanyonInfo {
+  name: string;
+  region: string;
+  river_system: string | null;
+  description: string | null;
+  summary_facts: SummaryFactsType;
+  parking_lat: number | null;
+  parking_lng: number | null;
+  entry_lat: number | null;
+  entry_lng: number | null;
+  exit_lat: number | null;
+  exit_lng: number | null;
+}
+
+interface CanyonDetailClientProps {
+  trips: TripReport[];
+  waypoints: Array<{ id: string; lat: number; lng: number; type: string; name: string | null }>;
+  canyon: CanyonInfo;
+}
+
+export default function CanyonDetailClient({ trips, waypoints, canyon }: CanyonDetailClientProps) {
+  const [selectedTripId, setSelectedTripId] = useState<string>(trips[0]?.id ?? "");
+
+  const selectedTrip = trips.find((t) => t.id === selectedTripId) ?? trips[0] ?? null;
+  const hasMap = Boolean(selectedTrip?.gpx_data);
+
+  return (
+    <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-8 md:pt-6">
+      {/* LEFT: Map */}
+      {hasMap && (
+        <div className="min-w-0 w-full md:w-3/5 md:sticky md:top-4">
+          <div className="h-[60vh] w-full overflow-hidden rounded-xl border border-[#C9D4BE]">
+            <RouteMapWithChart
+              key={selectedTripId}
+              gpxData={selectedTrip!.gpx_data!}
+              color="#FF6B35"
+              waypoints={waypoints}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* RIGHT: Info + Trip Reports */}
+      <div className={`min-w-0 flex w-full flex-col gap-4 px-4 md:px-0 ${hasMap ? "md:w-2/5" : ""}`}>
+        <div>
+          <h2 className="text-3xl font-bold text-[#1F331F]">{canyon.name}</h2>
+          <div className="mt-1 flex flex-wrap gap-2 text-sm text-[#4E654D]">
+            <span>{canyon.region}</span>
+            {canyon.river_system && <span>· {canyon.river_system}</span>}
+          </div>
+          {canyon.description && (
+            <p className="mt-2 text-sm text-[#4E654D]">{canyon.description}</p>
+          )}
+        </div>
+
+        <CanyonSummaryFacts facts={canyon.summary_facts} />
+
+        <div className="min-w-0 rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] p-4">
+          <h3 className="mb-2 text-sm font-semibold text-[#678264]">位置資訊</h3>
+          <div className="grid grid-cols-1 gap-2 text-sm md:grid-cols-3">
+            {canyon.parking_lat != null && canyon.parking_lng != null ? (
+              <div className="min-w-0">
+                <p className="text-[#678264]">停車場</p>
+                <p className="break-all font-mono text-xs">
+                  {canyon.parking_lat.toFixed(5)}, {canyon.parking_lng.toFixed(5)}
+                </p>
+              </div>
+            ) : null}
+            {canyon.entry_lat != null && canyon.entry_lng != null ? (
+              <div className="min-w-0">
+                <p className="text-[#678264]">入溪點</p>
+                <p className="break-all font-mono text-xs">
+                  {canyon.entry_lat.toFixed(5)}, {canyon.entry_lng.toFixed(5)}
+                </p>
+              </div>
+            ) : null}
+            {canyon.exit_lat != null && canyon.exit_lng != null ? (
+              <div className="min-w-0">
+                <p className="text-[#678264]">出溪點</p>
+                <p className="break-all font-mono text-xs">
+                  {canyon.exit_lat.toFixed(5)}, {canyon.exit_lng.toFixed(5)}
+                </p>
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        <TripReportList
+          trips={trips}
+          selectedTripId={selectedTripId}
+          onSelect={setSelectedTripId}
+        />
+      </div>
+    </div>
+  );
+}

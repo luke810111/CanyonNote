@@ -22,6 +22,8 @@ const WATER_COLORS: Record<string, string> = {
 
 interface TripReportListProps {
   trips: TripReport[];
+  selectedTripId?: string;
+  onSelect?: (tripId: string) => void;
 }
 
 function formatKm(km: number | null): string {
@@ -75,7 +77,7 @@ function StatItem({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function TripReportList({ trips }: TripReportListProps) {
+export default function TripReportList({ trips, selectedTripId, onSelect }: TripReportListProps) {
   const [openTripId, setOpenTripId] = useState<string | null>(trips[0]?.id ?? null);
 
   if (trips.length === 0) return null;
@@ -93,7 +95,11 @@ export default function TripReportList({ trips }: TripReportListProps) {
           const rapsCount = trip.raps_count !== null ? `${trip.raps_count} 個` : "—";
 
           return (
-            <div key={trip.id} className="relative rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] p-4">
+            <div key={trip.id} className={`relative rounded-lg border p-4 ${
+              selectedTripId === trip.id
+                ? "border-l-[3px] border-l-[#FF6B35] border-[#C9D4BE] bg-[#FFFDF5]"
+                : "border-[#D5DEC9] bg-[#FFFEF8]"
+            }`}>
               <div className="absolute -left-4 top-5 h-2.5 w-2.5 rounded-full border-2 border-[#9EB89B] bg-white sm:-left-[1.125rem]" />
 
               <div className="flex items-start justify-between gap-3">
@@ -115,7 +121,10 @@ export default function TripReportList({ trips }: TripReportListProps) {
 
                 <button
                   type="button"
-                  onClick={() => setOpenTripId((current) => (current === trip.id ? null : trip.id))}
+                  onClick={() => {
+                    setOpenTripId((current) => (current === trip.id ? null : trip.id));
+                    onSelect?.(trip.id);
+                  }}
                   aria-expanded={isOpen}
                   aria-label={isOpen ? "收起 GPX 詳細資訊" : "展開 GPX 詳細資訊"}
                   className="flex shrink-0 items-center gap-1.5 rounded px-3 py-0.5 text-xs text-[#5D725B] transition-colors hover:bg-[#EEF4EA] hover:text-[#1D2B1D]"

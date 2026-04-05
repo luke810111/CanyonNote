@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import L from "leaflet";
-import { MapContainer, TileLayer, Polyline, Marker, ZoomControl } from "react-leaflet";
+import { MapContainer, TileLayer, Polyline, CircleMarker, Marker, ZoomControl } from "react-leaflet";
 import type { LatLngBoundsExpression } from "leaflet";
 
 import { TILE_LAYERS, DEFAULT_TILE_LAYER, type TileLayerId } from "@/lib/tile-layers";
@@ -88,28 +88,44 @@ export default function ExplorerMap({
           const isSelected = route.id === selectedRouteId;
           const isHovered = route.id === hoveredRouteId && !isSelected;
 
-          // Show selectedTrack for the active route (may differ from default)
-          const track = isSelected
-            ? (selectedTrack ?? getDefaultTrack(route))
-            : getDefaultTrack(route);
+          // Determine circle marker position: entry point preferred, fallback to track start
+          const entryPoint: [number, number] | null =
+            route.entry_lat != null && route.entry_lng != null
+              ? [route.entry_lat, route.entry_lng]
+              : (getDefaultTrack(route)?.[0] ?? null);
 
-          if (!track || track.length === 0) return null;
+          if (!entryPoint) return null;
 
-          const color = isSelected ? "#E8003D" : isHovered ? "#FFD700" : "#1A6DD4";
-          const weight = 6;
-          const opacity = isSelected ? 1 : isHovered ? 0.9 : 0.6;
+          const circleColor = isSelected ? "#E8003D" : isHovered ? "#FFD700" : "#1A6DD4";
+          const circleRadius = isSelected || isHovered ? 10 : 8;
+
+          // Show polyline track only when selected
+          const track = isSelected ? (selectedTrack ?? getDefaultTrack(route)) : null;
 
           return (
-            <Polyline
-              key={`${route.id}-${isSelected ? "sel" : "def"}`}
-              positions={track}
-              pathOptions={{ color, weight, opacity }}
-              eventHandlers={{
-                click: () => onRouteClick(route),
-                mouseover: () => setHoveredRouteId(route.id),
-                mouseout: () => setHoveredRouteId(null),
-              }}
-            />
+            <React.Fragment key={route.id}>
+              <CircleMarker
+                center={entryPoint}
+                radius={circleRadius}
+                pathOptions={{
+                  color: circleColor,
+                  fillColor: circleColor,
+                  fillOpacity: isSelected ? 1 : 0.8,
+                  weight: 2,
+                }}
+                eventHandlers={{
+                  click: () => onRouteClick(route),
+                  mouseover: () => setHoveredRouteId(route.id),
+                  mouseout: () => setHoveredRouteId(null),
+                }}
+              />
+              {isSelected && track && track.length > 0 && (
+                <Polyline
+                  positions={track}
+                  pathOptions={{ color: "#E8003D", weight: 4, opacity: 0.9 }}
+                />
+              )}
+            </React.Fragment>
           );
         })}
 
