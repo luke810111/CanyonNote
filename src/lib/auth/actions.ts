@@ -64,7 +64,7 @@ export async function registerAction(
   }
 
   const supabase = await createSupabaseActionClient();
-  const { data, error } = await supabase.auth.signUp({
+  const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -78,18 +78,7 @@ export async function registerAction(
     return { error: error.message };
   }
 
-  if (!data.user) {
-    return { error: "註冊成功，但尚未取得使用者資料。" };
-  }
-
-  const { error: profileError } = await supabase.from("profiles").insert({
-    id: data.user.id,
-    display_name: displayName,
-  });
-
-  if (profileError) {
-    return { error: profileError.message };
-  }
+  // profiles 表由 on_auth_user_created trigger 自動建立，不需手動 insert
 
   redirect("/");
 }
