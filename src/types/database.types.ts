@@ -38,6 +38,7 @@ export type Database = {
         Row: {
           canyon_id: string
           created_at: string
+          created_by: string | null
           description: string | null
           elevation: number | null
           id: string
@@ -49,6 +50,7 @@ export type Database = {
         Insert: {
           canyon_id: string
           created_at?: string
+          created_by?: string | null
           description?: string | null
           elevation?: number | null
           id?: string
@@ -60,6 +62,7 @@ export type Database = {
         Update: {
           canyon_id?: string
           created_at?: string
+          created_by?: string | null
           description?: string | null
           elevation?: number | null
           id?: string
@@ -81,6 +84,7 @@ export type Database = {
       canyons: {
         Row: {
           created_at: string
+          created_by: string | null
           description: string | null
           entry_lat: number
           entry_lng: number
@@ -97,6 +101,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          created_by?: string | null
           description?: string | null
           entry_lat: number
           entry_lng: number
@@ -113,6 +118,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          created_by?: string | null
           description?: string | null
           entry_lat?: number
           entry_lng?: number
@@ -126,6 +132,24 @@ export type Database = {
           river_system?: string | null
           slug?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          id: string
+          display_name: string
+          created_at: string
+        }
+        Insert: {
+          id: string
+          display_name: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          display_name?: string
+          created_at?: string
         }
         Relationships: []
       }
@@ -227,6 +251,7 @@ export type Database = {
           approach_time_min: number | null
           canyon_id: string
           created_at: string
+          created_by: string | null
           distance_km: number | null
           duration_min: number | null
           elevation_gain: number | null
@@ -259,6 +284,7 @@ export type Database = {
           approach_time_min?: number | null
           canyon_id: string
           created_at?: string
+          created_by?: string | null
           distance_km?: number | null
           duration_min?: number | null
           elevation_gain?: number | null
@@ -291,6 +317,7 @@ export type Database = {
           approach_time_min?: number | null
           canyon_id?: string
           created_at?: string
+          created_by?: string | null
           distance_km?: number | null
           duration_min?: number | null
           elevation_gain?: number | null

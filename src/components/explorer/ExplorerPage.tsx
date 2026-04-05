@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 
 import type { ExplorerRoute } from "@/types/canyon";
 import type { HoverPoint } from "@/components/elevation/ElevationChart";
@@ -10,6 +11,7 @@ import SearchBar from "@/components/explorer/SearchBar";
 import RouteInfoPanel from "@/components/explorer/RouteInfoPanel";
 import TripList from "@/components/explorer/TripList";
 import ElevationPanel from "@/components/explorer/ElevationPanel";
+import { logoutAction } from "@/lib/auth/actions";
 
 const ExplorerMap = dynamic(() => import("@/components/explorer/ExplorerMap"), {
   ssr: false,
@@ -22,9 +24,13 @@ const ExplorerMap = dynamic(() => import("@/components/explorer/ExplorerMap"), {
 
 interface ExplorerPageProps {
   routes: ExplorerRoute[];
+  authUser: {
+    email: string | null;
+    displayName: string | null;
+  } | null;
 }
 
-export default function ExplorerPage({ routes }: ExplorerPageProps) {
+export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredRoutes, setFilteredRoutes] = useState<ExplorerRoute[]>(routes);
   const [selectedRoute, setSelectedRoute] = useState<ExplorerRoute | null>(null);
@@ -107,6 +113,30 @@ export default function ExplorerPage({ routes }: ExplorerPageProps) {
         <span className="shrink-0 text-xs text-[#9DB69A] hidden sm:block">
           {filteredRoutes.length} 條路線
         </span>
+        <div className="ml-auto flex items-center gap-2 text-xs sm:text-sm">
+          {authUser ? (
+            <>
+              <span className="hidden rounded-full border border-[#3B5237] bg-[#203120] px-3 py-1 text-[#F2F7EF] sm:inline-flex">
+                {authUser.displayName || authUser.email || "已登入"}
+              </span>
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  className="rounded-full border border-[#9DB69A] px-3 py-1 font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417]"
+                >
+                  登出
+                </button>
+              </form>
+            </>
+          ) : (
+            <Link
+              href="/auth/login"
+              className="rounded-full border border-[#9DB69A] px-3 py-1 font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417]"
+            >
+              登入
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* RIGHT PANEL — canyon route info */}
