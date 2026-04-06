@@ -309,68 +309,67 @@ export default function ContributeForm({
 
   return (
     <form action={formAction} className="space-y-6">
-      {/* ---------- GPX file ---------- */}
-      <div className="space-y-4 rounded-[28px] border border-[#C9D8C5] bg-[#FAF8F3] p-5 shadow-[0_20px_60px_rgba(22,36,23,0.06)]">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold tracking-[0.18em] uppercase text-[#587155]">
-            Step 1
-          </p>
-          <label htmlFor="gpx_file" className="text-base font-semibold text-[#162417]">
-            先上傳 GPX 軌跡檔
-          </label>
-          <p className="text-sm leading-6 text-[#587155]">
-            成功解析後，系統會自動帶入日期、顯示路線預覽，再展開其餘投稿欄位。
-          </p>
-        </div>
-
-        <input
-          id="gpx_file"
-          type="file"
-          accept=".gpx"
-          required
-          disabled={Boolean(preview)}
-          onChange={handleFileChange}
-          className={`${inputCls} file:mr-3 file:rounded-full file:border-0 file:bg-[#162417] file:px-3 file:py-1 file:text-xs file:text-[#F6F4EE] disabled:cursor-not-allowed disabled:opacity-70`}
-        />
-
-        {fileName && (
-          <p className="text-xs text-[#587155]">
-            已選擇：{fileName}
-            {preview ? "（已鎖定此檔案，請完成本次投稿）" : ""}
-          </p>
-        )}
-
-        {gpxError && (
-          <p
-            role="alert"
-            className="rounded-2xl border border-[#D2A9A1] bg-[#FFF3F1] px-4 py-3 text-sm text-[#7A2E1F]"
-          >
-            {gpxError}
-          </p>
-        )}
-
-        {preview && previewTrack.length > 0 && (
-          <div className="space-y-3 rounded-[24px] border border-[#D8E4D3] bg-white p-4">
-            <div className="overflow-hidden rounded-[20px] border border-[#D8E4D3]">
-              <DynamicSimplifiedTrackMap track={previewTrack} className="h-[200px] w-full" />
-            </div>
-
-            <div className="space-y-1">
-              <p className="text-xs font-semibold tracking-[0.16em] uppercase text-[#587155]">
-                Metrics Summary
-              </p>
-              <p className="text-sm font-medium text-[#1F331F]">{formatMetrics(preview.metrics)}</p>
-              <p className="text-xs text-[#587155]">
-                {preview.trip_date
-                  ? `已從 GPX time tag 自動帶入探訪日期：${preview.trip_date}`
-                  : "GPX 沒有 time tag，請手動填寫探訪日期。"}
-              </p>
-            </div>
+      {/* ---------- GPX file (create mode only) ---------- */}
+      {mode !== "edit" && (
+        <div className="space-y-4 rounded-[28px] border border-[#C9D8C5] bg-[#FAF8F3] p-5 shadow-[0_20px_60px_rgba(22,36,23,0.06)]">
+          <div className="space-y-1">
+            <label htmlFor="gpx_file" className="text-base font-semibold text-[#162417]">
+              上傳 GPX 軌跡檔
+            </label>
+            <p className="text-sm leading-6 text-[#587155]">
+              成功解析後，系統會自動帶入日期、顯示路線預覽，再展開其餘投稿欄位。
+            </p>
           </div>
-        )}
 
-        <textarea name="gpx_text" hidden value={gpxText} readOnly />
-      </div>
+          <input
+            id="gpx_file"
+            type="file"
+            accept=".gpx"
+            required
+            disabled={Boolean(preview)}
+            onChange={handleFileChange}
+            className={`${inputCls} file:mr-3 file:rounded-full file:border-0 file:bg-[#162417] file:px-3 file:py-1 file:text-xs file:text-[#F6F4EE] disabled:cursor-not-allowed disabled:opacity-70`}
+          />
+
+          {fileName && (
+            <p className="text-xs text-[#587155]">
+              已選擇：{fileName}
+              {preview ? "（已鎖定此檔案，請完成本次投稿）" : ""}
+            </p>
+          )}
+
+          {gpxError && (
+            <p
+              role="alert"
+              className="rounded-2xl border border-[#D2A9A1] bg-[#FFF3F1] px-4 py-3 text-sm text-[#7A2E1F]"
+            >
+              {gpxError}
+            </p>
+          )}
+
+          {preview && previewTrack.length > 0 && (
+            <div className="space-y-3 rounded-[24px] border border-[#D8E4D3] bg-white p-4">
+              <div className="overflow-hidden rounded-[20px] border border-[#D8E4D3]">
+                <DynamicSimplifiedTrackMap track={previewTrack} className="h-[200px] w-full" />
+              </div>
+
+              <div className="space-y-1">
+                <p className="text-xs font-semibold tracking-[0.16em] uppercase text-[#587155]">
+                  Metrics Summary
+                </p>
+                <p className="text-sm font-medium text-[#1F331F]">{formatMetrics(preview.metrics)}</p>
+                <p className="text-xs text-[#587155]">
+                  {preview.trip_date
+                    ? `已從 GPX time tag 自動帶入探訪日期：${preview.trip_date}`
+                    : "GPX 沒有 time tag，請手動填寫探訪日期。"}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <textarea name="gpx_text" hidden value={gpxText} readOnly />
+        </div>
+      )}
 
       {/* Edit mode: show pre-filled form with optional GPX replacement */}
       {mode === "edit" && initialData ? (
@@ -437,6 +436,7 @@ export default function ContributeForm({
                   </div>
                 </div>
               )}
+              <textarea name="gpx_text" hidden value={gpxText} readOnly />
             </div>
           ) : (
             <div className="space-y-2">
