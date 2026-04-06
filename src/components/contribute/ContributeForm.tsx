@@ -347,15 +347,15 @@ export default function ContributeForm({
     const endTime = trackPoints[trackPoints.length - 1].time;
 
     if (startTime && entryTime) {
-      const approach = Math.round((entryTime.getTime() - startTime.getTime()) / 60000);
+      const approach = Math.abs(Math.round((entryTime.getTime() - startTime.getTime()) / 60000));
       setApproachTimeMin(approach > 0 ? approach.toString() : "");
     }
     if (entryTime && exitTime) {
-      const tour = Math.round((exitTime.getTime() - entryTime.getTime()) / 60000);
+      const tour = Math.abs(Math.round((exitTime.getTime() - entryTime.getTime()) / 60000));
       setTourTimeMin(tour > 0 ? tour.toString() : "");
     }
     if (exitTime && endTime) {
-      const ret = Math.round((endTime.getTime() - exitTime.getTime()) / 60000);
+      const ret = Math.abs(Math.round((endTime.getTime() - exitTime.getTime()) / 60000));
       setReturnTimeMin(ret > 0 ? ret.toString() : "");
     }
   };
