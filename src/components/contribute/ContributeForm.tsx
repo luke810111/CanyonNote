@@ -397,9 +397,9 @@ export default function ContributeForm({
   /* ---- Determine active trackPoints for draggable map ---- */
   const activeTrackPoints: TrackPoint[] = (() => {
     if (preview?.trackPoints) return preview.trackPoints;
-    // edit mode: use simplified_track (already parsed [lat,lng] pairs)
+    // edit mode: use simplified_track ({lat,lng,ele,time} objects)
     if (initialData?.simplified_track && initialData.simplified_track.length > 0) {
-      return initialData.simplified_track.map(([lat, lng]) => ({ lat, lng, ele: 0, time: null }));
+      return initialData.simplified_track.map((p) => ({ lat: p.lat, lng: p.lng, ele: p.ele ?? 0, time: null }));
     }
     return [];
   })();

@@ -160,7 +160,7 @@ export interface TripReportEditData {
   canyon_name: string;
   trip_date: string;
   gpx_data: string | null;
-  simplified_track: [number, number][] | null;
+  simplified_track: Array<{ lat: number; lng: number; ele?: number; time?: number }> | null;
   water_level: string | null;
   v_rating: number | null;
   a_rating: number | null;
