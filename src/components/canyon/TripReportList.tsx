@@ -104,7 +104,13 @@ export default function TripReportList({ trips, selectedTripId, onSelect, creato
               <div className="absolute -left-4 top-5 h-2.5 w-2.5 rounded-full border-2 border-[#9EB89B] bg-white sm:-left-[1.125rem]" />
 
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  className="min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFEF8]"
+                  onClick={() => onSelect?.(trip.id)}
+                  aria-current={selectedTripId === trip.id ? "true" : undefined}
+                  aria-label={`切換到 ${gpxName} GPX`}
+                >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="truncate text-base font-semibold text-[#1F331F]">{gpxName}</span>
                     <span className="text-xs text-[#678264]">
@@ -125,13 +131,12 @@ export default function TripReportList({ trips, selectedTripId, onSelect, creato
                       距離 {formatKm(trip.distance_km)}
                     </span>
                   </div>
-                </div>
+                </button>
 
                 <button
                   type="button"
                   onClick={() => {
                     setOpenTripId((current) => (current === trip.id ? null : trip.id));
-                    onSelect?.(trip.id);
                   }}
                   aria-expanded={isOpen}
                   aria-label={isOpen ? "收起 GPX 詳細資訊" : "展開 GPX 詳細資訊"}
