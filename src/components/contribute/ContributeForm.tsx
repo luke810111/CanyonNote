@@ -99,6 +99,14 @@ export default function ContributeForm({
       ? { lat: initialData.exit_lat, lng: initialData.exit_lng }
       : null
   );
+  // Parking position state - can be set via map
+  const [parkingPosition, setParkingPosition] = useState<{ lat: number; lng: number } | null>(
+    initialData?.parking_lat && initialData?.parking_lng
+      ? { lat: initialData.parking_lat, lng: initialData.parking_lng }
+      : null
+  );
+  // Show parking marker on map toggle
+  const [showParkingMarker, setShowParkingMarker] = useState(false);
   const [approachTimeMin, setApproachTimeMin] = useState<string>(
     initialData?.approach_time_min?.toString() ?? ""
   );
@@ -223,9 +231,16 @@ export default function ContributeForm({
   };
 
   // Handle position change from draggable markers (V1.2.2.0)
-  const handlePositionChange = (entry: { lat: number; lng: number }, exit: { lat: number; lng: number }) => {
+  const handlePositionChange = (
+    entry: { lat: number; lng: number },
+    exit: { lat: number; lng: number },
+    parking?: { lat: number; lng: number } | null
+  ) => {
     setEntryPosition(entry);
     setExitPosition(exit);
+    if (parking) {
+      setParkingPosition(parking);
+    }
 
     // Recalculate times
     if (preview) {
@@ -245,6 +260,23 @@ export default function ContributeForm({
         setTotalDropM(drop.toString());
       }
     }
+  };
+
+  // Handle parking marker position change
+  const handleParkingPositionChange = (position: { lat: number; lng: number }) => {
+    setParkingPosition(position);
+  };
+
+  // Initialize parking position near exit when enabling marker
+  const enableParkingMarker = () => {
+    if (!exitPosition) return;
+    // Offset parking position ~50m east of exit (approximate)
+    const offset = 0.0005; // ~50m
+    setParkingPosition({
+      lat: exitPosition.lat,
+      lng: exitPosition.lng + offset,
+    });
+    setShowParkingMarker(true);
   };
 
   return (
@@ -449,7 +481,9 @@ export default function ContributeForm({
                   trackPoints={preview.trackPoints}
                   entryPosition={entryPosition}
                   exitPosition={exitPosition}
+                  parkingPosition={showParkingMarker ? parkingPosition : null}
                   onPositionChange={handlePositionChange}
+                  onParkingPositionChange={handleParkingPositionChange}
                   className="h-[300px] w-full"
                 />
               )}
@@ -462,15 +496,49 @@ export default function ContributeForm({
           </div>
 
           <div className="space-y-2">
-            <p className="text-sm font-semibold text-[#1F331F]">停車場座標</p>
+            <div className="flex items-center gap-2">
+              <p className="text-sm font-semibold text-[#1F331F]">停車場座標</p>
+              <button
+                type="button"
+                onClick={enableParkingMarker}
+                disabled={!exitPosition}
+                className="flex items-center gap-1 rounded-full bg-[#3b82f6] px-3 py-1 text-xs text-white transition hover:bg-[#2563eb] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span>🚗</span>
+                <span>在地圖上設定</span>
+              </button>
+              <span
+                className="group relative cursor-help text-xs text-[#9DB69A]"
+                title="按下後拖曳地圖上的🚗標記來設定停車場位置"
+              >
+                ?
+                <span className="absolute bottom-full left-1/2 mb-1 hidden w-48 -translate-x-1/2 rounded bg-[#162417] px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:block group-hover:opacity-100">
+                  按下後拖曳地圖上的🚗標記來設定停車場位置
+                </span>
+              </span>
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <label className="text-sm font-medium text-[#1F331F]">緯度</label>
-                <input name="parking_lat" type="number" step="any" className={inputCls} />
+                <input
+                  name="parking_lat"
+                  type="number"
+                  step="any"
+                  value={parkingPosition?.lat ?? ""}
+                  onChange={(e) => setParkingPosition((prev) => prev ? { ...prev, lat: parseFloat(e.target.value) } : null)}
+                  className={inputCls}
+                />
               </div>
               <div className="space-y-1">
                 <label className="text-sm font-medium text-[#1F331F]">經度</label>
-                <input name="parking_lng" type="number" step="any" className={inputCls} />
+                <input
+                  name="parking_lng"
+                  type="number"
+                  step="any"
+                  value={parkingPosition?.lng ?? ""}
+                  onChange={(e) => setParkingPosition((prev) => prev ? { ...prev, lng: parseFloat(e.target.value) } : null)}
+                  className={inputCls}
+                />
               </div>
             </div>
           </div>

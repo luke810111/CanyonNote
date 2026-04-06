@@ -14,4 +14,6 @@ const DraggableMarkersMap = dynamic(
   },
 );
 
-export default DraggableMarkersMap;
+export default function DynamicDraggableMarkersMap(props: Parameters<typeof DraggableMarkersMap>[0]) {
+  return <DraggableMarkersMap {...props} />;
+}

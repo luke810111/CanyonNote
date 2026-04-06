@@ -34,6 +34,7 @@ type RawExplorerTrip = {
   tour_time_min: number | null;
   return_time_min: number | null;
   notes: string | null;
+  created_by: string | null;
   profiles: { display_name: string | null } | null;
 };
 
@@ -93,7 +94,7 @@ export async function getExplorerRoutes(): Promise<ExplorerRoute[]> {
         max_elevation, min_elevation, rating, v_rating, a_rating,
         t_rating, water_level, raps_count, longest_rappel_m,
         approach_time_min, tour_time_min, return_time_min, notes,
-        profiles ( display_name )
+        created_by
       )
     `)
     .order("name");
@@ -102,6 +103,31 @@ export async function getExplorerRoutes(): Promise<ExplorerRoute[]> {
   if (!data) return [];
 
   const canyons = data as unknown as RawExplorerCanyon[];
+
+  // Collect all unique creator IDs
+  const creatorIds = new Set<string>();
+  for (const canyon of canyons) {
+    for (const trip of canyon.trip_reports ?? []) {
+      if (trip.created_by) {
+        creatorIds.add(trip.created_by);
+      }
+    }
+  }
+
+  // Fetch creator display names in batch
+  const creatorNames: Record<string, string> = {};
+  if (creatorIds.size > 0) {
+    const { data: profilesData } = await supabase
+      .from("profiles")
+      .select("id, display_name")
+      .in("id", Array.from(creatorIds));
+
+    if (profilesData) {
+      for (const profile of profilesData) {
+        creatorNames[profile.id] = profile.display_name;
+      }
+    }
+  }
 
   return canyons
     .map((canyon): ExplorerRoute | null => {
@@ -118,7 +144,7 @@ export async function getExplorerRoutes(): Promise<ExplorerRoute[]> {
         .map((t) => ({
           ...t,
           simplified_track: normalizeTrack(t.simplified_track),
-          creator_display_name: t.profiles?.display_name ?? null,
+          creator_display_name: t.created_by ? (creatorNames[t.created_by] ?? null) : null,
         } as ExplorerTripReport));
 
       return {

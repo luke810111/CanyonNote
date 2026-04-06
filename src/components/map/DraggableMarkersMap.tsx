@@ -16,7 +16,9 @@ interface DraggableMarkersMapProps {
   trackPoints: TrackPoint[];
   entryPosition: Position;
   exitPosition: Position;
-  onPositionChange: (entry: Position, exit: Position) => void;
+  parkingPosition?: Position | null;
+  onPositionChange?: (entry: Position, exit: Position, parking?: Position | null) => void;
+  onParkingPositionChange?: (position: Position) => void;
   className?: string;
 }
 
@@ -61,11 +63,31 @@ const EXIT_ICON = L.divIcon({
   iconAnchor: [12, 12],
 });
 
+const PARKING_ICON = L.divIcon({
+  className: "custom-marker parking-marker",
+  html: `<div style="
+    width: 28px;
+    height: 28px;
+    background: #3b82f6;
+    border: 3px solid white;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  ">🚗</div>`,
+  iconSize: [28, 28],
+  iconAnchor: [14, 14],
+});
+
 export default function DraggableMarkersMap({
   trackPoints,
   entryPosition,
   exitPosition,
+  parkingPosition,
   onPositionChange,
+  onParkingPositionChange,
   className,
 }: DraggableMarkersMapProps) {
   const track: [number, number][] = useMemo(
@@ -77,42 +99,56 @@ export default function DraggableMarkersMap({
 
   const bounds = useMemo(() => {
     if (track.length === 0) return undefined;
-    const lats = track.map(([lat]) => lat);
-    const lngs = track.map(([, lng]) => lng);
+    const lats: number[] = track.map(([lat]) => lat);
+    const lngs: number[] = track.map(([, lng]) => lng);
+
+    // Include parking position in bounds if present
+    if (parkingPosition) {
+      lats.push(parkingPosition.lat);
+      lngs.push(parkingPosition.lng);
+    }
+
     return [
       [Math.min(...lats), Math.min(...lngs)],
       [Math.max(...lats), Math.max(...lngs)],
     ] as [[number, number], [number, number]];
-  }, [track]);
+  }, [track, parkingPosition]);
 
   const handleDragEnd = useCallback(
-    (markerType: "entry" | "exit") =>
+    (markerType: "entry" | "exit" | "parking") =>
       (event: L.LeafletEvent) => {
         const marker = event.target as L.Marker;
         const newLat = marker.getLatLng().lat;
         const newLng = marker.getLatLng().lng;
 
-        // Snap to nearest track point
-        const snapResult = findNearestPoint(newLat, newLng, trackPoints);
+        // Snap to nearest track point (only for entry/exit, not parking)
+        if (markerType !== "parking") {
+          const snapResult = findNearestPoint(newLat, newLng, trackPoints);
 
-        if (snapResult) {
-          // Move marker to snapped position
-          marker.setLatLng([snapResult.point.lat, snapResult.point.lng]);
+          if (snapResult) {
+            // Move marker to snapped position
+            marker.setLatLng([snapResult.point.lat, snapResult.point.lng]);
 
-          if (markerType === "entry") {
-            onPositionChange(
-              { lat: snapResult.point.lat, lng: snapResult.point.lng },
-              exitPosition,
-            );
-          } else {
-            onPositionChange(
-              entryPosition,
-              { lat: snapResult.point.lat, lng: snapResult.point.lng },
-            );
+            if (markerType === "entry") {
+              onPositionChange?.(
+                { lat: snapResult.point.lat, lng: snapResult.point.lng },
+                exitPosition,
+                parkingPosition ?? null,
+              );
+            } else {
+              onPositionChange?.(
+                entryPosition,
+                { lat: snapResult.point.lat, lng: snapResult.point.lng },
+                parkingPosition ?? null,
+              );
+            }
           }
+        } else {
+          // Parking marker - no snapping, just update position
+          onParkingPositionChange?.({ lat: newLat, lng: newLng });
         }
       },
-    [trackPoints, entryPosition, exitPosition, onPositionChange],
+    [trackPoints, entryPosition, exitPosition, parkingPosition, onPositionChange, onParkingPositionChange],
   );
 
   return (
@@ -150,6 +186,16 @@ export default function DraggableMarkersMap({
           dragend: handleDragEnd("exit"),
         }}
       />
+      {parkingPosition && (
+        <Marker
+          position={[parkingPosition.lat, parkingPosition.lng]}
+          icon={PARKING_ICON}
+          draggable={true}
+          eventHandlers={{
+            dragend: handleDragEnd("parking"),
+          }}
+        />
+      )}
     </MapContainer>
   );
 }
