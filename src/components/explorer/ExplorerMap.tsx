@@ -104,21 +104,24 @@ export default function ExplorerMap({
 
           return (
             <React.Fragment key={route.id}>
-              <CircleMarker
-                center={entryPoint}
-                radius={circleRadius}
-                pathOptions={{
-                  color: circleColor,
-                  fillColor: circleColor,
-                  fillOpacity: isSelected ? 1 : 0.8,
-                  weight: 2,
-                }}
-                eventHandlers={{
-                  click: () => onRouteClick(route),
-                  mouseover: () => setHoveredRouteId(route.id),
-                  mouseout: () => setHoveredRouteId(null),
-                }}
-              />
+              {/* Show circle only when NOT selected — only show track when selected */}
+              {!isSelected && (
+                <CircleMarker
+                  center={entryPoint}
+                  radius={circleRadius}
+                  pathOptions={{
+                    color: circleColor,
+                    fillColor: circleColor,
+                    fillOpacity: 0.8,
+                    weight: 2,
+                  }}
+                  eventHandlers={{
+                    click: () => onRouteClick(route),
+                    mouseover: () => setHoveredRouteId(route.id),
+                    mouseout: () => setHoveredRouteId(null),
+                  }}
+                />
+              )}
               {isSelected && track && track.length > 0 && (
                 <Polyline
                   positions={track}

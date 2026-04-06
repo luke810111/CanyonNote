@@ -67,17 +67,17 @@ export default function CardOverviewGrid({ routes, searchQuery, onClearSearch }:
                 <h2 className="line-clamp-2 text-base font-semibold text-[#1F331F] transition-colors group-hover:text-[#2A5228]">
                   {route.name}
                 </h2>
-                {difficultyBadge && (
+                {rating !== null && (
                   <span className="shrink-0 rounded-full border border-[#3E4E3D] px-2 py-0.5 text-xs font-medium text-[#3E4E3D]">
-                    {difficultyBadge}
+                    ⭐ {rating}/5
                   </span>
                 )}
               </div>
 
               {/* Stats row */}
               <div className="flex gap-4 text-sm text-[#3E4E3D]">
-                <span title="推薦指數">
-                  ⭐ {rating !== null ? `${rating}/5` : "—"}
+                <span title="難度">
+                  🪢 {difficultyBadge ?? "—"}
                 </span>
                 <span title="總落差">
                   ↕ {totalDrop !== null ? `${totalDrop} m` : "—"}
