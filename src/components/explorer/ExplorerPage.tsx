@@ -183,6 +183,13 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
 
                 {userMenuOpen && (
                   <div className="absolute right-0 top-full mt-1 z-[3000] min-w-[120px] rounded-lg border border-[#2A3A2A] bg-[#162417] shadow-lg py-1">
+                  <Link
+                      href="/profile"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="block px-4 py-2 text-sm text-[#9DB69A] hover:text-white"
+                    >
+                      我的投稿
+                    </Link>
                     <Link
                       href="/contribute"
                       onClick={() => setUserMenuOpen(false)}

@@ -234,3 +234,204 @@ export async function submitTripReportAction(
   revalidatePath("/contribute");
   redirect(`/canyons/${canyonSlug}`);
 }
+
+// ---------------------------------------------------------------------------
+// Delete Trip Report Action
+// ---------------------------------------------------------------------------
+
+export async function deleteTripReportAction(
+  tripReportId: string,
+): Promise<{ error: string | null }> {
+  const supabase = await createSupabaseActionClient();
+
+  // Auth check
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "請先登入。" };
+  }
+
+  // Fetch trip report to get canyon slug and verify ownership
+  const { data: tripReport, error: fetchError } = await supabase
+    .from("trip_reports")
+    .select("id, canyon_id, created_by")
+    .eq("id", tripReportId)
+    .single();
+
+  if (fetchError || !tripReport) {
+    return { error: "找不到此投稿。" };
+  }
+
+  // Ownership check
+  if (tripReport.created_by !== user.id) {
+    return { error: "無權限刪除此投稿。" };
+  }
+
+  // Get canyon slug for revalidation
+  const { data: canyon } = await supabase
+    .from("canyons")
+    .select("slug")
+    .eq("id", tripReport.canyon_id)
+    .single();
+
+  // Delete the trip report (cascades to annotations and media)
+  const { error: deleteError } = await supabase
+    .from("trip_reports")
+    .delete()
+    .eq("id", tripReportId);
+
+  if (deleteError) {
+    return { error: `刪除失敗：${deleteError.message}` };
+  }
+
+  // Revalidate paths
+  revalidatePath("/");
+  revalidatePath("/profile");
+  if (canyon?.slug) {
+    revalidatePath(`/canyons/${canyon.slug}`);
+  }
+
+  return { error: null };
+}
+
+// ---------------------------------------------------------------------------
+// Update Trip Report Action
+// ---------------------------------------------------------------------------
+
+export async function updateTripReportAction(
+  _prev: ContributionActionState,
+  formData: FormData,
+): Promise<ContributionActionState> {
+  const supabase = await createSupabaseActionClient();
+
+  // Auth check
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "請先登入。" };
+  }
+
+  // Get trip report ID
+  const tripReportId = String(formData.get("trip_report_id") ?? "").trim();
+  if (!tripReportId) {
+    return { error: "缺少投稿 ID。" };
+  }
+
+  // Fetch trip report to verify ownership
+  const { data: tripReport, error: fetchError } = await supabase
+    .from("trip_reports")
+    .select("id, canyon_id, created_by, trip_date")
+    .eq("id", tripReportId)
+    .single();
+
+  if (fetchError || !tripReport) {
+    return { error: "找不到此投稿。" };
+  }
+
+  // Ownership check
+  if (tripReport.created_by !== user.id) {
+    return { error: "無權限編輯此投稿。" };
+  }
+
+  // Extract editable fields only
+  const trip_date = String(formData.get("trip_date") ?? "").trim() || tripReport.trip_date;
+  const notes = String(formData.get("notes") ?? "").trim() || null;
+  const water_level = String(formData.get("water_level") ?? "").trim() || null;
+  const v_rating_raw = String(formData.get("v_rating") ?? "").trim();
+  const a_rating_raw = String(formData.get("a_rating") ?? "").trim();
+  const t_rating = String(formData.get("t_rating") ?? "").trim() || null;
+  const rating = parseNum(formData, "rating");
+  const shuttle_info = String(formData.get("shuttle_info") ?? "").trim() || null;
+  const raps_count = parseNum(formData, "raps_count");
+  const longest_rappel_m = parseNum(formData, "longest_rappel_m");
+  const distance_km = parseNum(formData, "distance_km");
+  const total_drop_m = parseNum(formData, "total_drop_m");
+  const approach_time_min = parseNum(formData, "approach_time_min");
+  const tour_time_min = parseNum(formData, "tour_time_min");
+  const return_time_min = parseNum(formData, "return_time_min");
+  const entry_lat = parseNum(formData, "entry_lat");
+  const entry_lng = parseNum(formData, "entry_lng");
+  const exit_lat = parseNum(formData, "exit_lat");
+  const exit_lng = parseNum(formData, "exit_lng");
+  const parking_lat = parseNum(formData, "parking_lat");
+  const parking_lng = parseNum(formData, "parking_lng");
+
+  // Validate ratings
+  const v_rating = v_rating_raw ? Number(v_rating_raw) : null;
+  const a_rating = a_rating_raw ? Number(a_rating_raw) : null;
+
+  if (
+    v_rating !== null &&
+    (Number.isNaN(v_rating) || v_rating < 1 || v_rating > 7)
+  ) {
+    return { error: "V 等級應為 1–7。" };
+  }
+  if (
+    a_rating !== null &&
+    (Number.isNaN(a_rating) || a_rating < 1 || a_rating > 7)
+  ) {
+    return { error: "A 等級應為 1–7。" };
+  }
+
+  // Build update payload - only editable fields
+  const updatePayload: Record<string, unknown> = {
+    trip_date,
+    notes,
+    water_level,
+    v_rating,
+    a_rating,
+    t_rating,
+    rating,
+    shuttle_info,
+    raps_count,
+    longest_rappel_m,
+    distance_km,
+    total_drop_m,
+    approach_time_min,
+    tour_time_min,
+    return_time_min,
+    entry_lat,
+    entry_lng,
+    exit_lat,
+    exit_lng,
+    parking_lat,
+    parking_lng,
+  };
+
+  // Update the trip report
+  const { error: updateError } = await supabase
+    .from("trip_reports")
+    .update(updatePayload)
+    .eq("id", tripReportId);
+
+  if (updateError) {
+    return { error: `更新失敗：${updateError.message}` };
+  }
+
+  // Get canyon slug for revalidation
+  const { data: canyon } = await supabase
+    .from("canyons")
+    .select("slug")
+    .eq("id", tripReport.canyon_id)
+    .single();
+
+  // Revalidate paths
+  revalidatePath("/");
+  revalidatePath("/profile");
+  revalidatePath("/contribute");
+  if (canyon?.slug) {
+    revalidatePath(`/canyons/${canyon.slug}`);
+  }
+
+  // Redirect to canyon page
+  if (canyon?.slug) {
+    redirect(`/canyons/${canyon.slug}`);
+  }
+
+  // Fallback redirect
+  redirect("/profile");
+}

@@ -4,10 +4,11 @@ import { useActionState, useMemo, useState, type ChangeEvent } from "react";
 import { useFormStatus } from "react-dom";
 import DynamicSimplifiedTrackMap from "@/components/map/DynamicSimplifiedTrackMap";
 import DynamicDraggableMarkersMap from "@/components/map/DynamicDraggableMarkersMap";
-import { submitTripReportAction } from "@/lib/contributions/actions";
+import { submitTripReportAction, updateTripReportAction } from "@/lib/contributions/actions";
 import { initialContributionState } from "@/lib/contributions/types";
 import { parseAndValidateGpx, type GpxIngestResult } from "@/lib/gpx/ingest";
 import type { TrackPoint } from "@/lib/gpx";
+import type { TripReportEditData } from "@/lib/data/trips";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -15,6 +16,8 @@ import type { TrackPoint } from "@/lib/gpx";
 
 interface ContributeFormProps {
   canyons: Array<{ id: string; slug: string; name: string }>;
+  mode?: "create" | "edit";
+  initialData?: TripReportEditData;
 }
 
 /* ------------------------------------------------------------------ */
@@ -35,7 +38,7 @@ const T_RATINGS = [
 /*  Sub-components                                                     */
 /* ------------------------------------------------------------------ */
 
-function SubmitButton() {
+function SubmitButton({ mode = "create" }: { mode?: "create" | "edit" }) {
   const { pending } = useFormStatus();
 
   return (
@@ -44,7 +47,7 @@ function SubmitButton() {
       disabled={pending}
       className="w-full rounded-full bg-[#162417] px-4 py-3 text-sm font-semibold text-[#F6F4EE] transition hover:bg-[#223522] disabled:cursor-not-allowed disabled:opacity-70"
     >
-      {pending ? "送出中…" : "送出投稿"}
+      {pending ? "送出中…" : mode === "edit" ? "儲存修改" : "送出投稿"}
     </button>
   );
 }
@@ -64,25 +67,47 @@ function formatMetrics(metrics: GpxIngestResult["metrics"]) {
 /*  Main form                                                          */
 /* ------------------------------------------------------------------ */
 
-export default function ContributeForm({ canyons }: ContributeFormProps) {
-  const [state, formAction] = useActionState(
-    submitTripReportAction,
-    initialContributionState,
-  );
+export default function ContributeForm({
+  canyons,
+  mode = "create",
+  initialData,
+}: ContributeFormProps) {
+  const action = mode === "edit" ? updateTripReportAction : submitTripReportAction;
+  const [state, formAction] = useActionState(action, initialContributionState);
+  
+  // For edit mode, initialize state from initialData
   const [gpxText, setGpxText] = useState("");
   const [fileName, setFileName] = useState("");
   const [gpxError, setGpxError] = useState<string | null>(null);
   const [preview, setPreview] = useState<GpxIngestResult | null>(null);
-  const [canyonMode, setCanyonMode] = useState<"" | "select" | "create">("");
-  const [totalDropM, setTotalDropM] = useState<string>("");
-  const [distanceKm, setDistanceKm] = useState<string>("");
+  const [canyonMode, setCanyonMode] = useState<"" | "select" | "create">("select");
+  const [totalDropM, setTotalDropM] = useState<string>(
+    initialData?.total_drop_m?.toString() ?? ""
+  );
+  const [distanceKm, setDistanceKm] = useState<string>(
+    initialData?.distance_km?.toString() ?? ""
+  );
 
-  // New state for V1.2.2.0 draggable markers
-  const [entryPosition, setEntryPosition] = useState<{ lat: number; lng: number } | null>(null);
-  const [exitPosition, setExitPosition] = useState<{ lat: number; lng: number } | null>(null);
-  const [approachTimeMin, setApproachTimeMin] = useState<string>("");
-  const [tourTimeMin, setTourTimeMin] = useState<string>("");
-  const [returnTimeMin, setReturnTimeMin] = useState<string>("");
+  // Edit mode - use initialData coordinates
+  const [entryPosition, setEntryPosition] = useState<{ lat: number; lng: number } | null>(
+    initialData?.entry_lat && initialData?.entry_lng
+      ? { lat: initialData.entry_lat, lng: initialData.entry_lng }
+      : null
+  );
+  const [exitPosition, setExitPosition] = useState<{ lat: number; lng: number } | null>(
+    initialData?.exit_lat && initialData?.exit_lng
+      ? { lat: initialData.exit_lat, lng: initialData.exit_lng }
+      : null
+  );
+  const [approachTimeMin, setApproachTimeMin] = useState<string>(
+    initialData?.approach_time_min?.toString() ?? ""
+  );
+  const [tourTimeMin, setTourTimeMin] = useState<string>(
+    initialData?.tour_time_min?.toString() ?? ""
+  );
+  const [returnTimeMin, setReturnTimeMin] = useState<string>(
+    initialData?.return_time_min?.toString() ?? ""
+  );
 
   const previewTrack = useMemo<[number, number][]>(() => {
     if (!preview) {
@@ -287,8 +312,34 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
         <textarea name="gpx_text" hidden value={gpxText} readOnly />
       </div>
 
-      {preview && (
+      {/* Edit mode: show pre-filled form without GPX upload */}
+      {mode === "edit" && initialData ? (
         <>
+          {/* Canyon (read-only in edit mode) */}
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-[#1F331F]">溪谷路線</p>
+            <p className="text-base text-[#162417]">{initialData.canyon_name}</p>
+            <input name="canyon_id" type="hidden" value={initialData.canyon_id} />
+          </div>
+
+          {/* Trip date */}
+          <div className="space-y-2">
+            <label htmlFor="trip_date" className="text-sm font-medium text-[#1F331F]">
+              探訪日期 *
+            </label>
+            <input
+              id="trip_date"
+              name="trip_date"
+              type="date"
+              required
+              defaultValue={initialData.trip_date}
+              className={inputCls}
+            />
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Create mode: show GPX upload section */}
           {/* ---------- Canyon mode selector ---------- */}
           <div className="space-y-2">
             <label htmlFor="canyon_mode" className="text-sm font-medium text-[#1F331F]">
@@ -345,7 +396,12 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
               />
             </div>
           )}
+        </>
+      )}
 
+      {/* Always show form fields for edit mode, or for create mode when preview exists */}
+      {(mode === "edit" || (mode === "create" && preview)) && (
+        <>
           {/* ---------- Ratings & related fields ---------- */}
           <div className="space-y-2">
             <p className="text-sm font-semibold text-[#1F331F]">路線統計</p>
@@ -421,7 +477,10 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
 
           <div className="space-y-2">
             <p className="text-sm font-semibold text-[#1F331F]">
-              時間（分鐘）<span className="ml-1 text-xs font-normal text-[#9DB69A]">自動計算</span>
+              時間（分鐘）
+              {mode === "create" && (
+                <span className="ml-1 text-xs font-normal text-[#9DB69A]">自動計算</span>
+              )}
             </p>
             <div className="grid grid-cols-3 gap-4">
               <div className="space-y-1">
@@ -582,7 +641,12 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
         </p>
       )}
 
-      <SubmitButton />
+      {/* Hidden trip_report_id for edit mode */}
+      {mode === "edit" && initialData && (
+        <input name="trip_report_id" type="hidden" value={initialData.id} />
+      )}
+
+      <SubmitButton mode={mode} />
     </form>
   );
 }
