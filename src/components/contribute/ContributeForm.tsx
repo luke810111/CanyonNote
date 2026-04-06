@@ -3,9 +3,11 @@
 import { useActionState, useMemo, useState, type ChangeEvent } from "react";
 import { useFormStatus } from "react-dom";
 import DynamicSimplifiedTrackMap from "@/components/map/DynamicSimplifiedTrackMap";
+import DynamicDraggableMarkersMap from "@/components/map/DynamicDraggableMarkersMap";
 import { submitTripReportAction } from "@/lib/contributions/actions";
 import { initialContributionState } from "@/lib/contributions/types";
 import { parseAndValidateGpx, type GpxIngestResult } from "@/lib/gpx/ingest";
+import type { TrackPoint } from "@/lib/gpx";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -72,12 +74,15 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
   const [gpxError, setGpxError] = useState<string | null>(null);
   const [preview, setPreview] = useState<GpxIngestResult | null>(null);
   const [canyonMode, setCanyonMode] = useState<"" | "select" | "create">("");
-  const [entryLat, setEntryLat] = useState<string>("");
-  const [entryLng, setEntryLng] = useState<string>("");
-  const [exitLat, setExitLat] = useState<string>("");
-  const [exitLng, setExitLng] = useState<string>("");
   const [totalDropM, setTotalDropM] = useState<string>("");
   const [distanceKm, setDistanceKm] = useState<string>("");
+
+  // New state for V1.2.2.0 draggable markers
+  const [entryPosition, setEntryPosition] = useState<{ lat: number; lng: number } | null>(null);
+  const [exitPosition, setExitPosition] = useState<{ lat: number; lng: number } | null>(null);
+  const [approachTimeMin, setApproachTimeMin] = useState<string>("");
+  const [tourTimeMin, setTourTimeMin] = useState<string>("");
+  const [returnTimeMin, setReturnTimeMin] = useState<string>("");
 
   const previewTrack = useMemo<[number, number][]>(() => {
     if (!preview) {
@@ -117,13 +122,104 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
 
     setGpxText(text);
     setPreview(result);
-    setEntryLat(result.entryLat?.toString() ?? "");
-    setEntryLng(result.entryLng?.toString() ?? "");
-    setExitLat(result.exitLat?.toString() ?? "");
-    setExitLng(result.exitLng?.toString() ?? "");
     setTotalDropM(result.totalDropM?.toString() ?? "");
     setDistanceKm(result.metrics.distanceKm.toFixed(2));
     setGpxError(null);
+
+    // Initialize draggable marker positions (V1.2.2.0)
+    if (result.entryLat && result.entryLng) {
+      setEntryPosition({ lat: result.entryLat, lng: result.entryLng });
+    }
+    if (result.exitLat && result.exitLng) {
+      setExitPosition({ lat: result.exitLat, lng: result.exitLng });
+    }
+
+    // Auto-calculate times based on GPX timestamps (V1.2.2.0)
+    calculateTimes(result.trackPoints, result.entryLat!, result.entryLng!, result.exitLat!, result.exitLng!);
+  };
+
+  // Calculate approach/tour/return times based on track timestamps (V1.2.2.0)
+  const calculateTimes = (
+    trackPoints: TrackPoint[],
+    entryLatVal: number,
+    entryLngVal: number,
+    exitLatVal: number,
+    exitLngVal: number,
+  ) => {
+    if (trackPoints.length === 0) return;
+
+    const hasTimestamps = trackPoints.some((p) => p.time !== null);
+
+    if (!hasTimestamps) {
+      // No timestamps - leave empty for manual input
+      setApproachTimeMin("");
+      setTourTimeMin("");
+      setReturnTimeMin("");
+      return;
+    }
+
+    // Find entry and exit indices in trackPoints
+    const findNearestIndex = (lat: number, lng: number) => {
+      let nearestIndex = 0;
+      let nearestDist = Infinity;
+      for (let i = 0; i < trackPoints.length; i++) {
+        const dist = Math.sqrt(
+          Math.pow(trackPoints[i].lat - lat, 2) + Math.pow(trackPoints[i].lng - lng, 2),
+        );
+        if (dist < nearestDist) {
+          nearestDist = dist;
+          nearestIndex = i;
+        }
+      }
+      return nearestIndex;
+    };
+
+    const entryIndex = findNearestIndex(entryLatVal, entryLngVal);
+    const exitIndex = findNearestIndex(exitLatVal, exitLngVal);
+
+    // Get timestamps
+    const startTime = trackPoints[0].time;
+    const entryTime = trackPoints[entryIndex].time;
+    const exitTime = trackPoints[exitIndex].time;
+    const endTime = trackPoints[trackPoints.length - 1].time;
+
+    if (startTime && entryTime) {
+      const approach = Math.round((entryTime.getTime() - startTime.getTime()) / 60000);
+      setApproachTimeMin(approach > 0 ? approach.toString() : "");
+    }
+    if (entryTime && exitTime) {
+      const tour = Math.round((exitTime.getTime() - entryTime.getTime()) / 60000);
+      setTourTimeMin(tour > 0 ? tour.toString() : "");
+    }
+    if (exitTime && endTime) {
+      const returnTime = Math.round((endTime.getTime() - exitTime.getTime()) / 60000);
+      setReturnTimeMin(returnTime > 0 ? returnTime.toString() : "");
+    }
+  };
+
+  // Handle position change from draggable markers (V1.2.2.0)
+  const handlePositionChange = (entry: { lat: number; lng: number }, exit: { lat: number; lng: number }) => {
+    setEntryPosition(entry);
+    setExitPosition(exit);
+
+    // Recalculate times
+    if (preview) {
+      calculateTimes(preview.trackPoints, entry.lat, entry.lng, exit.lat, exit.lng);
+    }
+
+    // Recalculate total drop
+    if (preview) {
+      const entryPoint = preview.trackPoints.find(
+        (p) => Math.abs(p.lat - entry.lat) < 0.0001 && Math.abs(p.lng - entry.lng) < 0.0001,
+      );
+      const exitPoint = preview.trackPoints.find(
+        (p) => Math.abs(p.lat - exit.lat) < 0.0001 && Math.abs(p.lng - exit.lng) < 0.0001,
+      );
+      if (entryPoint && exitPoint && entryPoint.ele && exitPoint.ele) {
+        const drop = Math.round(entryPoint.ele - exitPoint.ele);
+        setTotalDropM(drop.toString());
+      }
+    }
   };
 
   return (
@@ -287,58 +383,37 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
           </div>
 
           <div className="space-y-2">
-            <p className="text-sm font-semibold text-[#1F331F]">位置座標</p>
+            <p className="text-sm font-semibold text-[#1F331F]">入/出溪點</p>
+            <p className="text-xs text-[#587155]">
+              拖曳標記調整位置，系統會自動吸附到 GPX 軌跡點
+            </p>
+            <div className="overflow-hidden rounded-[20px] border border-[#D8E4D3]">
+              {entryPosition && exitPosition && preview?.trackPoints && (
+                <DynamicDraggableMarkersMap
+                  trackPoints={preview.trackPoints}
+                  entryPosition={entryPosition}
+                  exitPosition={exitPosition}
+                  onPositionChange={handlePositionChange}
+                  className="h-[300px] w-full"
+                />
+              )}
+            </div>
+            {/* Hidden inputs for server submission */}
+            <input name="entry_lat" type="hidden" value={entryPosition?.lat ?? ""} />
+            <input name="entry_lng" type="hidden" value={entryPosition?.lng ?? ""} />
+            <input name="exit_lat" type="hidden" value={exitPosition?.lat ?? ""} />
+            <input name="exit_lng" type="hidden" value={exitPosition?.lng ?? ""} />
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-[#1F331F]">停車場座標</p>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-sm font-medium text-[#1F331F]">入溪點緯度</label>
-                <input
-                  name="entry_lat"
-                  type="number"
-                  step="any"
-                  value={entryLat}
-                  onChange={(e) => setEntryLat(e.target.value)}
-                  className={inputCls}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-[#1F331F]">入溪點經度</label>
-                <input
-                  name="entry_lng"
-                  type="number"
-                  step="any"
-                  value={entryLng}
-                  onChange={(e) => setEntryLng(e.target.value)}
-                  className={inputCls}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-[#1F331F]">出溪點緯度</label>
-                <input
-                  name="exit_lat"
-                  type="number"
-                  step="any"
-                  value={exitLat}
-                  onChange={(e) => setExitLat(e.target.value)}
-                  className={inputCls}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-[#1F331F]">出溪點經度</label>
-                <input
-                  name="exit_lng"
-                  type="number"
-                  step="any"
-                  value={exitLng}
-                  onChange={(e) => setExitLng(e.target.value)}
-                  className={inputCls}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-[#1F331F]">停車場緯度</label>
+                <label className="text-sm font-medium text-[#1F331F]">緯度</label>
                 <input name="parking_lat" type="number" step="any" className={inputCls} />
               </div>
               <div className="space-y-1">
-                <label className="text-sm font-medium text-[#1F331F]">停車場經度</label>
+                <label className="text-sm font-medium text-[#1F331F]">經度</label>
                 <input name="parking_lng" type="number" step="any" className={inputCls} />
               </div>
             </div>
@@ -346,26 +421,50 @@ export default function ContributeForm({ canyons }: ContributeFormProps) {
 
           <div className="space-y-2">
             <p className="text-sm font-semibold text-[#1F331F]">
-              時間（分鐘）<span className="ml-1 text-xs font-normal text-[#9DB69A]">V1.2.2.0 將自動計算</span>
+              時間（分鐘）<span className="ml-1 text-xs font-normal text-[#9DB69A]">自動計算</span>
             </p>
             <div className="grid grid-cols-3 gap-4">
               <div className="space-y-1">
                 <label htmlFor="approach_time_min" className="text-sm font-medium text-[#1F331F]">
                   接近
                 </label>
-                <input id="approach_time_min" name="approach_time_min" type="number" min={0} className={inputCls} />
+                <input
+                  id="approach_time_min"
+                  name="approach_time_min"
+                  type="number"
+                  min={0}
+                  value={approachTimeMin}
+                  onChange={(e) => setApproachTimeMin(e.target.value)}
+                  className={inputCls}
+                />
               </div>
               <div className="space-y-1">
                 <label htmlFor="tour_time_min" className="text-sm font-medium text-[#1F331F]">
                   溯行
                 </label>
-                <input id="tour_time_min" name="tour_time_min" type="number" min={0} className={inputCls} />
+                <input
+                  id="tour_time_min"
+                  name="tour_time_min"
+                  type="number"
+                  min={0}
+                  value={tourTimeMin}
+                  onChange={(e) => setTourTimeMin(e.target.value)}
+                  className={inputCls}
+                />
               </div>
               <div className="space-y-1">
                 <label htmlFor="return_time_min" className="text-sm font-medium text-[#1F331F]">
                   回程
                 </label>
-                <input id="return_time_min" name="return_time_min" type="number" min={0} className={inputCls} />
+                <input
+                  id="return_time_min"
+                  name="return_time_min"
+                  type="number"
+                  min={0}
+                  value={returnTimeMin}
+                  onChange={(e) => setReturnTimeMin(e.target.value)}
+                  className={inputCls}
+                />
               </div>
             </div>
           </div>
