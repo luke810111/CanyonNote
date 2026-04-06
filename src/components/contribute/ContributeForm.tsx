@@ -591,28 +591,44 @@ export default function ContributeForm({
               拖曳標記調整位置，系統會自動吸附到 GPX 軌跡點
             </p>
             <div className="overflow-hidden rounded-[20px] border border-[#D8E4D3]">
-              {/* Show preview map if replacing GPX, otherwise show original GPX map */}
-              {replaceGpx && preview?.trackPoints ? (
+              {/* create mode: show draggable map after GPX parsed */}
+              {mode === "create" && preview?.trackPoints && entryPosition && exitPosition ? (
                 <DynamicDraggableMarkersMap
                   trackPoints={preview.trackPoints}
-                  entryPosition={entryPosition!}
-                  exitPosition={exitPosition!}
+                  entryPosition={entryPosition}
+                  exitPosition={exitPosition}
                   parkingPosition={showParkingMarker ? parkingPosition : null}
                   onPositionChange={handlePositionChange}
                   onParkingPositionChange={handleParkingPositionChange}
                   className="h-[300px] w-full"
                 />
-              ) : initialData?.gpx_data ? (
+              ) : /* edit mode: replacing GPX */
+              replaceGpx && preview?.trackPoints && entryPosition && exitPosition ? (
+                <DynamicDraggableMarkersMap
+                  trackPoints={preview.trackPoints}
+                  entryPosition={entryPosition}
+                  exitPosition={exitPosition}
+                  parkingPosition={showParkingMarker ? parkingPosition : null}
+                  onPositionChange={handlePositionChange}
+                  onParkingPositionChange={handleParkingPositionChange}
+                  className="h-[300px] w-full"
+                />
+              ) : /* edit mode: show existing GPX */
+              initialData?.gpx_data && entryPosition && exitPosition ? (
                 <DynamicDraggableMarkersMap
                   trackPoints={parseGpxToTrackPoints(initialData.gpx_data)}
-                  entryPosition={entryPosition!}
-                  exitPosition={exitPosition!}
+                  entryPosition={entryPosition}
+                  exitPosition={exitPosition}
                   parkingPosition={showParkingMarker ? parkingPosition : null}
                   onPositionChange={handlePositionChange}
                   onParkingPositionChange={handleParkingPositionChange}
                   className="h-[300px] w-full"
                 />
-              ) : null}
+              ) : (
+                <div className="flex h-[300px] w-full items-center justify-center text-sm text-[#587155]">
+                  上傳 GPX 後顯示地圖
+                </div>
+              )}
             </div>
             {/* Hidden inputs for server submission */}
             <input name="entry_lat" type="hidden" value={entryPosition?.lat ?? ""} />
