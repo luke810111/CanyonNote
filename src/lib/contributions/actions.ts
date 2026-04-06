@@ -377,8 +377,35 @@ export async function updateTripReportAction(
     return { error: "A 等級應為 1–7。" };
   }
 
+  // Resolve canyon_id (allow changing canyon in edit mode)
+  let resolvedCanyonId = tripReport.canyon_id;
+  const canyonMode = String(formData.get("canyon_mode") ?? "").trim();
+  if (canyonMode === "select") {
+    const newCanyonId = String(formData.get("canyon_id") ?? "").trim();
+    if (newCanyonId) resolvedCanyonId = newCanyonId;
+  } else if (canyonMode === "create") {
+    const newCanyonName = String(formData.get("new_canyon_name") ?? "").trim();
+    const newCanyonRegion = String(formData.get("new_canyon_region") ?? "").trim();
+    if (newCanyonName && newCanyonRegion) {
+      const slug = generateSlug(newCanyonName);
+      const { data: newCanyon, error: canyonError } = await supabase
+        .from("canyons")
+        .insert({ name: newCanyonName, region: newCanyonRegion, slug, created_by: user.id })
+        .select("id")
+        .single();
+      if (canyonError) {
+        if (canyonError.code === "23505") {
+          return { error: `溪谷名稱「${newCanyonName}」已存在，請使用不同名稱或選擇現有溪谷。` };
+        }
+        return { error: `建立溪谷失敗：${canyonError.message || "未知錯誤"}` };
+      }
+      resolvedCanyonId = newCanyon.id;
+    }
+  }
+
   // Build update payload - only editable fields
   const updatePayload: Record<string, unknown> = {
+    canyon_id: resolvedCanyonId,
     trip_date,
     notes,
     water_level,

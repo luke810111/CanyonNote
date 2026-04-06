@@ -2,7 +2,6 @@
 
 import { useActionState, useMemo, useState, type ChangeEvent } from "react";
 import { useFormStatus } from "react-dom";
-import DynamicSimplifiedTrackMap from "@/components/map/DynamicSimplifiedTrackMap";
 import DynamicDraggableMarkersMap from "@/components/map/DynamicDraggableMarkersMap";
 import { submitTripReportAction, updateTripReportAction } from "@/lib/contributions/actions";
 import { initialContributionState } from "@/lib/contributions/types";
@@ -25,42 +24,26 @@ interface ContributeFormProps {
 /* ------------------------------------------------------------------ */
 
 const T_RATINGS = [
-  { value: "", label: "不選擇" },
-  { value: "I", label: "I" },
-  { value: "II", label: "II" },
-  { value: "III", label: "III" },
-  { value: "IV", label: "IV" },
-  { value: "V", label: "V" },
-  { value: "VI", label: "VI" },
+  { value: "1", label: "I" },
+  { value: "2", label: "II" },
+  { value: "3", label: "III" },
+  { value: "4", label: "IV" },
+  { value: "5", label: "V" },
+  { value: "6", label: "VI" },
 ];
 
 /* ------------------------------------------------------------------ */
-/*  Sub-components                                                     */
+/*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
 
-function SubmitButton({ mode = "create" }: { mode?: "create" | "edit" }) {
-  const { pending } = useFormStatus();
-
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="w-full rounded-full bg-[#162417] px-4 py-3 text-sm font-semibold text-[#F6F4EE] transition hover:bg-[#223522] disabled:cursor-not-allowed disabled:opacity-70"
-    >
-      {pending ? "送出中…" : mode === "edit" ? "儲存修改" : "送出投稿"}
-    </button>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Shared input class                                                 */
-/* ------------------------------------------------------------------ */
-
-const inputCls =
-  "w-full rounded-2xl border border-[#9DB69A] bg-white px-4 py-3 text-[#1F331F] outline-none transition focus:border-[#162417]";
-
-function formatMetrics(metrics: GpxIngestResult["metrics"]) {
-  return `距離 ${metrics.distanceKm.toFixed(1)} km · 爬升 ${Math.round(metrics.elevationGain)} m · 時間 ${Math.round(metrics.durationMin)} min`;
+/** Format minutes: >=60 → "Xh Ym", else "Xm" */
+function formatMinutes(val: string): string {
+  const n = parseInt(val, 10);
+  if (isNaN(n) || n <= 0) return "";
+  if (n < 60) return `${n}m`;
+  const h = Math.floor(n / 60);
+  const m = n % 60;
+  return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
 
 /** Parse simplified_track from gpx_data JSON string */
@@ -69,9 +52,7 @@ function parseSimplifiedTrack(gpxData: string): [number, number][] {
     const data = JSON.parse(gpxData);
     if (Array.isArray(data) && data.length > 0) {
       const first = data[0];
-      if (Array.isArray(first)) {
-        return data as [number, number][];
-      }
+      if (Array.isArray(first)) return data as [number, number][];
       if (typeof first === "object" && first !== null && "lat" in first && "lng" in first) {
         return data.map((p: { lat: number; lng: number }) => [p.lat, p.lng] as [number, number]);
       }
@@ -90,6 +71,139 @@ function parseGpxToTrackPoints(gpxData: string | null): TrackPoint[] {
 }
 
 /* ------------------------------------------------------------------ */
+/*  StarRating sub-component                                           */
+/* ------------------------------------------------------------------ */
+
+function StarRating({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+}) {
+  const [hovered, setHovered] = useState(0);
+  return (
+    <div className="flex gap-1">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <button
+          key={star}
+          type="button"
+          onMouseEnter={() => setHovered(star)}
+          onMouseLeave={() => setHovered(0)}
+          onClick={() => onChange(star === value ? 0 : star)}
+          className="text-2xl leading-none transition-transform hover:scale-110 focus:outline-none"
+          aria-label={`${star} 星`}
+        >
+          <span
+            style={{
+              color: star <= (hovered || value) ? "#F59E0B" : "#D1D5DB",
+            }}
+          >
+            ★
+          </span>
+        </button>
+      ))}
+      {value > 0 && (
+        <span className="ml-1 self-center text-xs text-[#587155]">{value} / 5</span>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Submit button                                                      */
+/* ------------------------------------------------------------------ */
+
+function SubmitButton({ mode = "create" }: { mode?: "create" | "edit" }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="w-full rounded-full bg-[#162417] px-4 py-3 text-sm font-semibold text-[#F6F4EE] transition hover:bg-[#223522] disabled:cursor-not-allowed disabled:opacity-70"
+    >
+      {pending ? "送出中…" : mode === "edit" ? "儲存修改" : "送出投稿"}
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Shared input class                                                 */
+/* ------------------------------------------------------------------ */
+
+const inputCls =
+  "w-full rounded-2xl border border-[#9DB69A] bg-white px-4 py-3 text-[#1F331F] outline-none transition focus:border-[#162417]";
+
+/* ------------------------------------------------------------------ */
+/*  Canyon selector (shared between create & edit)                    */
+/* ------------------------------------------------------------------ */
+
+function CanyonSelector({
+  canyons,
+  editMode,
+  initialCanyonId,
+  initialCanyonName,
+}: {
+  canyons: Array<{ id: string; slug: string; name: string }>;
+  editMode: boolean;
+  initialCanyonId?: string;
+  initialCanyonName?: string;
+}) {
+  const [canyonMode, setCanyonMode] = useState<"" | "select" | "create">(
+    editMode ? "select" : "select"
+  );
+
+  return (
+    <div className="space-y-3">
+      <label className="text-sm font-medium text-[#1F331F]">
+        溪谷路線 {!editMode && <span className="text-[#587155]">*</span>}
+      </label>
+
+      {/* In edit mode, pre-select current canyon but allow changing */}
+      <select
+        name="canyon_mode"
+        required={!editMode}
+        value={canyonMode}
+        onChange={(e) => setCanyonMode(e.target.value as "" | "select" | "create")}
+        className={inputCls}
+      >
+        {!editMode && <option value="">選擇方式…</option>}
+        <option value="select">選擇現有溪谷</option>
+        <option value="create">建立新溪谷</option>
+      </select>
+
+      {canyonMode === "select" && (
+        <select name="canyon_id" required className={inputCls} defaultValue={initialCanyonId ?? ""}>
+          <option value="">選擇溪谷…</option>
+          {canyons.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      )}
+
+      {canyonMode === "create" && (
+        <div className="space-y-2">
+          <input
+            name="new_canyon_name"
+            required
+            placeholder={`溪谷名稱（例：鹿皮溪）${editMode && initialCanyonName ? `，目前：${initialCanyonName}` : ""}`}
+            className={inputCls}
+          />
+          <input
+            name="new_canyon_region"
+            required
+            placeholder="地區（例：宜蘭）"
+            className={inputCls}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /*  Main form                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -100,16 +214,18 @@ export default function ContributeForm({
 }: ContributeFormProps) {
   const action = mode === "edit" ? updateTripReportAction : submitTripReportAction;
   const [state, formAction] = useActionState(action, initialContributionState);
-  
-  const [canyonMode, setCanyonMode] = useState<"" | "select" | "create">("select");
+
+  // Stats
   const [totalDropM, setTotalDropM] = useState<string>(
-    initialData?.total_drop_m?.toString() ?? ""
+    initialData?.total_drop_m !== undefined && initialData.total_drop_m !== null
+      ? Math.abs(initialData.total_drop_m).toString()
+      : ""
   );
   const [distanceKm, setDistanceKm] = useState<string>(
     initialData?.distance_km?.toString() ?? ""
   );
 
-  // Edit mode - use initialData coordinates
+  // Coordinates
   const [entryPosition, setEntryPosition] = useState<{ lat: number; lng: number } | null>(
     initialData?.entry_lat && initialData?.entry_lng
       ? { lat: initialData.entry_lat, lng: initialData.entry_lng }
@@ -120,21 +236,21 @@ export default function ContributeForm({
       ? { lat: initialData.exit_lat, lng: initialData.exit_lng }
       : null
   );
-  // GPX state for edit mode (always start empty; user uploads new GPX to replace)
-  const [gpxText, setGpxText] = useState("");
-  const [fileName, setFileName] = useState("");
-  const [gpxError, setGpxError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<GpxIngestResult | null>(null);
-  const [replaceGpx, setReplaceGpx] = useState(false); // edit mode: show "更換" UI
-  // ... existing states
-  // Parking position state - can be set via map
   const [parkingPosition, setParkingPosition] = useState<{ lat: number; lng: number } | null>(
     initialData?.parking_lat && initialData?.parking_lng
       ? { lat: initialData.parking_lat, lng: initialData.parking_lng }
       : null
   );
-  // Show parking marker on map toggle
   const [showParkingMarker, setShowParkingMarker] = useState(false);
+
+  // GPX state
+  const [gpxText, setGpxText] = useState("");
+  const [fileName, setFileName] = useState("");
+  const [gpxError, setGpxError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<GpxIngestResult | null>(null);
+  const [replaceGpx, setReplaceGpx] = useState(false);
+
+  // Times
   const [approachTimeMin, setApproachTimeMin] = useState<string>(
     initialData?.approach_time_min?.toString() ?? ""
   );
@@ -145,100 +261,86 @@ export default function ContributeForm({
     initialData?.return_time_min?.toString() ?? ""
   );
 
-  const previewTrack = useMemo<[number, number][]>(() => {
-    if (!preview) {
-      return [];
-    }
+  // Rating
+  const [rating, setRating] = useState<number>(initialData?.rating ?? 0);
 
+  // Difficulty defaults
+  const [vRating, setVRating] = useState<string>(
+    initialData?.v_rating?.toString() ?? "1"
+  );
+  const [aRating, setARating] = useState<string>(
+    initialData?.a_rating?.toString() ?? "1"
+  );
+  const [tRating, setTRating] = useState<string>(
+    initialData?.t_rating ?? "1"
+  );
+
+  // Rappel
+  const [rapsCount, setRapsCount] = useState<string>(
+    initialData?.raps_count?.toString() ?? ""
+  );
+  const [longestRappelM, setLongestRappelM] = useState<string>(
+    initialData?.longest_rappel_m?.toString() ?? ""
+  );
+
+  const previewTrack = useMemo<[number, number][]>(() => {
+    if (!preview) return [];
     return preview.simplifiedTrack.map((point) => [point.lat, point.lng]);
   }, [preview]);
 
+  /* ---- GPX parse ---- */
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) {
-      setGpxText("");
-      setFileName("");
-      setPreview(null);
-      setGpxError(null);
+      setGpxText(""); setFileName(""); setPreview(null); setGpxError(null);
       return;
     }
-
     setFileName(file.name);
     const text = await file.text();
     const result = parseAndValidateGpx(text);
 
-    if (result.error) {
-      setGpxText("");
-      setPreview(null);
-      setGpxError(result.error);
-      return;
-    }
-
+    if (result.error) { setGpxText(""); setPreview(null); setGpxError(result.error); return; }
     if (!result.trip_date) {
-      setGpxText("");
-      setPreview(null);
+      setGpxText(""); setPreview(null);
       setGpxError("此 GPX 無時間戳記，無法判斷探訪日期，不符合上傳資格");
       return;
     }
 
     setGpxText(text);
     setPreview(result);
-    setTotalDropM(result.totalDropM?.toString() ?? "");
+    setTotalDropM(result.totalDropM !== undefined && result.totalDropM !== null
+      ? Math.abs(result.totalDropM).toString()
+      : "");
     setDistanceKm(result.metrics.distanceKm.toFixed(2));
     setGpxError(null);
 
-    // Initialize draggable marker positions (V1.2.2.0)
-    if (result.entryLat && result.entryLng) {
-      setEntryPosition({ lat: result.entryLat, lng: result.entryLng });
-    }
-    if (result.exitLat && result.exitLng) {
-      setExitPosition({ lat: result.exitLat, lng: result.exitLng });
-    }
+    if (result.entryLat && result.entryLng) setEntryPosition({ lat: result.entryLat, lng: result.entryLng });
+    if (result.exitLat && result.exitLng) setExitPosition({ lat: result.exitLat, lng: result.exitLng });
 
-    // Auto-calculate times based on GPX timestamps (V1.2.2.0)
     calculateTimes(result.trackPoints, result.entryLat!, result.entryLng!, result.exitLat!, result.exitLng!);
   };
 
-  // Calculate approach/tour/return times based on track timestamps (V1.2.2.0)
+  /* ---- Time calculation ---- */
   const calculateTimes = (
     trackPoints: TrackPoint[],
-    entryLatVal: number,
-    entryLngVal: number,
-    exitLatVal: number,
-    exitLngVal: number,
+    entryLatVal: number, entryLngVal: number,
+    exitLatVal: number, exitLngVal: number,
   ) => {
     if (trackPoints.length === 0) return;
-
     const hasTimestamps = trackPoints.some((p) => p.time !== null);
+    if (!hasTimestamps) { setApproachTimeMin(""); setTourTimeMin(""); setReturnTimeMin(""); return; }
 
-    if (!hasTimestamps) {
-      // No timestamps - leave empty for manual input
-      setApproachTimeMin("");
-      setTourTimeMin("");
-      setReturnTimeMin("");
-      return;
-    }
-
-    // Find entry and exit indices in trackPoints
     const findNearestIndex = (lat: number, lng: number) => {
-      let nearestIndex = 0;
-      let nearestDist = Infinity;
+      let nearestIndex = 0, nearestDist = Infinity;
       for (let i = 0; i < trackPoints.length; i++) {
-        const dist = Math.sqrt(
-          Math.pow(trackPoints[i].lat - lat, 2) + Math.pow(trackPoints[i].lng - lng, 2),
-        );
-        if (dist < nearestDist) {
-          nearestDist = dist;
-          nearestIndex = i;
-        }
+        const dist = Math.sqrt(Math.pow(trackPoints[i].lat - lat, 2) + Math.pow(trackPoints[i].lng - lng, 2));
+        if (dist < nearestDist) { nearestDist = dist; nearestIndex = i; }
       }
       return nearestIndex;
     };
 
     const entryIndex = findNearestIndex(entryLatVal, entryLngVal);
     const exitIndex = findNearestIndex(exitLatVal, exitLngVal);
-
-    // Get timestamps
     const startTime = trackPoints[0].time;
     const entryTime = trackPoints[entryIndex].time;
     const exitTime = trackPoints[exitIndex].time;
@@ -253,12 +355,12 @@ export default function ContributeForm({
       setTourTimeMin(tour > 0 ? tour.toString() : "");
     }
     if (exitTime && endTime) {
-      const returnTime = Math.round((endTime.getTime() - exitTime.getTime()) / 60000);
-      setReturnTimeMin(returnTime > 0 ? returnTime.toString() : "");
+      const ret = Math.round((endTime.getTime() - exitTime.getTime()) / 60000);
+      setReturnTimeMin(ret > 0 ? ret.toString() : "");
     }
   };
 
-  // Handle position change from draggable markers (V1.2.2.0)
+  /* ---- Draggable map callbacks ---- */
   const handlePositionChange = (
     entry: { lat: number; lng: number },
     exit: { lat: number; lng: number },
@@ -266,17 +368,10 @@ export default function ContributeForm({
   ) => {
     setEntryPosition(entry);
     setExitPosition(exit);
-    if (parking) {
-      setParkingPosition(parking);
-    }
+    if (parking) setParkingPosition(parking);
 
-    // Recalculate times
     if (preview) {
       calculateTimes(preview.trackPoints, entry.lat, entry.lng, exit.lat, exit.lng);
-    }
-
-    // Recalculate total drop
-    if (preview) {
       const entryPoint = preview.trackPoints.find(
         (p) => Math.abs(p.lat - entry.lat) < 0.0001 && Math.abs(p.lng - entry.lng) < 0.0001,
       );
@@ -284,40 +379,45 @@ export default function ContributeForm({
         (p) => Math.abs(p.lat - exit.lat) < 0.0001 && Math.abs(p.lng - exit.lng) < 0.0001,
       );
       if (entryPoint && exitPoint && entryPoint.ele && exitPoint.ele) {
-        const drop = Math.round(entryPoint.ele - exitPoint.ele);
-        setTotalDropM(drop.toString());
+        setTotalDropM(Math.abs(Math.round(entryPoint.ele - exitPoint.ele)).toString());
       }
     }
   };
 
-  // Handle parking marker position change
   const handleParkingPositionChange = (position: { lat: number; lng: number }) => {
     setParkingPosition(position);
   };
 
-  // Initialize parking position near exit when enabling marker
   const enableParkingMarker = () => {
     if (!exitPosition) return;
-    // Offset parking position ~50m east of exit (approximate)
-    const offset = 0.0005; // ~50m
-    setParkingPosition({
-      lat: exitPosition.lat,
-      lng: exitPosition.lng + offset,
-    });
+    setParkingPosition({ lat: exitPosition.lat, lng: exitPosition.lng + 0.0005 });
     setShowParkingMarker(true);
   };
 
+  /* ---- Determine active trackPoints for draggable map ---- */
+  const activeTrackPoints: TrackPoint[] = (() => {
+    if (preview?.trackPoints) return preview.trackPoints;
+    if (initialData?.gpx_data) return parseGpxToTrackPoints(initialData.gpx_data);
+    return [];
+  })();
+
+  const showDraggableMap = activeTrackPoints.length > 0 && entryPosition && exitPosition;
+
+  /* ================================================================ */
+  /*  RENDER                                                           */
+  /* ================================================================ */
   return (
     <form action={formAction} className="space-y-6">
-      {/* ---------- GPX file (create mode only) ---------- */}
-      {mode !== "edit" && (
+
+      {/* ========== GPX 上傳 (create mode) ========== */}
+      {mode === "create" && (
         <div className="space-y-4 rounded-[28px] border border-[#C9D8C5] bg-[#FAF8F3] p-5 shadow-[0_20px_60px_rgba(22,36,23,0.06)]">
           <div className="space-y-1">
             <label htmlFor="gpx_file" className="text-base font-semibold text-[#162417]">
               上傳 GPX 軌跡檔
             </label>
             <p className="text-sm leading-6 text-[#587155]">
-              成功解析後，系統會自動帶入日期、顯示路線預覽，再展開其餘投稿欄位。
+              成功解析後，系統會自動帶入日期與路線統計。
             </p>
           </div>
 
@@ -332,64 +432,39 @@ export default function ContributeForm({
           />
 
           {fileName && (
-            <p className="text-xs text-[#587155]">
-              已選擇：{fileName}
-              {preview ? "（已鎖定此檔案，請完成本次投稿）" : ""}
+            <p className="flex items-center gap-2 text-xs text-[#587155]">
+              <span>📄</span>
+              <span>{fileName}</span>
+              {preview && <span className="text-[#9DB69A]">· {preview.metrics.distanceKm.toFixed(1)} km · 已解析</span>}
             </p>
           )}
 
           {gpxError && (
-            <p
-              role="alert"
-              className="rounded-2xl border border-[#D2A9A1] bg-[#FFF3F1] px-4 py-3 text-sm text-[#7A2E1F]"
-            >
+            <p role="alert" className="rounded-2xl border border-[#D2A9A1] bg-[#FFF3F1] px-4 py-3 text-sm text-[#7A2E1F]">
               {gpxError}
             </p>
           )}
 
-          {preview && previewTrack.length > 0 && (
-            <div className="space-y-3 rounded-[24px] border border-[#D8E4D3] bg-white p-4">
-              <div className="overflow-hidden rounded-[20px] border border-[#D8E4D3]">
-                <DynamicSimplifiedTrackMap track={previewTrack} className="h-[200px] w-full" />
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-xs font-semibold tracking-[0.16em] uppercase text-[#587155]">
-                  Metrics Summary
-                </p>
-                <p className="text-sm font-medium text-[#1F331F]">{formatMetrics(preview.metrics)}</p>
-                <p className="text-xs text-[#587155]">
-                  {preview.trip_date
-                    ? `已從 GPX time tag 自動帶入探訪日期：${preview.trip_date}`
-                    : "GPX 沒有 time tag，請手動填寫探訪日期。"}
-                </p>
-              </div>
-            </div>
+          {preview && (
+            <p className="text-xs text-[#587155]">
+              {preview.trip_date
+                ? `✓ 探訪日期已帶入：${preview.trip_date}`
+                : "GPX 無 time tag，請手動填寫探訪日期。"}
+            </p>
           )}
 
           <textarea name="gpx_text" hidden value={gpxText} readOnly />
         </div>
       )}
 
-      {/* Edit mode: show pre-filled form with optional GPX replacement */}
-      {mode === "edit" && initialData ? (
+      {/* ========== GPX 區塊 (edit mode) ========== */}
+      {mode === "edit" && initialData && (
         <>
-          {/* Canyon (read-only in edit mode) */}
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-[#1F331F]">溪谷路線</p>
-            <p className="text-base text-[#162417]">{initialData.canyon_name}</p>
-            <input name="canyon_id" type="hidden" value={initialData.canyon_id} />
-          </div>
-
-          {/* GPX section for edit mode - only show when replacing */}
           {replaceGpx ? (
             <div className="space-y-4 rounded-[28px] border border-[#C9D8C5] bg-[#FAF8F3] p-5 shadow-[0_20px_60px_rgba(22,36,23,0.06)]">
               <div className="space-y-1">
-                <p className="text-xs font-semibold tracking-[0.18em] uppercase text-[#587155]">
-                  更換 GPX 軌跡
-                </p>
-                <label htmlFor="gpx_file" className="text-base font-semibold text-[#162417]">
-                  上傳新的 GPX 軌跡檔
+                <label htmlFor="gpx_file_edit" className="text-base font-semibold text-[#162417]">
+                  更換 GPX 軌跡檔
                 </label>
                 <p className="text-sm leading-6 text-[#587155]">
                   成功解析後，系統會自動更新日期與路線統計。
@@ -397,7 +472,7 @@ export default function ContributeForm({
               </div>
 
               <input
-                id="gpx_file"
+                id="gpx_file_edit"
                 type="file"
                 accept=".gpx"
                 required
@@ -406,66 +481,43 @@ export default function ContributeForm({
               />
 
               {fileName && (
-                <p className="text-xs text-[#587155]">已選擇：{fileName}</p>
+                <p className="flex items-center gap-2 text-xs text-[#587155]">
+                  <span>📄</span>
+                  <span>{fileName}</span>
+                  {preview && <span className="text-[#9DB69A]">· {preview.metrics.distanceKm.toFixed(1)} km · 已解析</span>}
+                </p>
               )}
 
               {gpxError && (
-                <p
-                  role="alert"
-                  className="rounded-2xl border border-[#D2A9A1] bg-[#FFF3F1] px-4 py-3 text-sm text-[#7A2E1F]"
-                >
+                <p role="alert" className="rounded-2xl border border-[#D2A9A1] bg-[#FFF3F1] px-4 py-3 text-sm text-[#7A2E1F]">
                   {gpxError}
                 </p>
               )}
 
-              {preview && previewTrack.length > 0 && (
-                <div className="space-y-3 rounded-[24px] border border-[#D8E4D3] bg-white p-4">
-                  <div className="overflow-hidden rounded-[20px] border border-[#D8E4D3]">
-                    <DynamicSimplifiedTrackMap track={previewTrack} className="h-[200px] w-full" />
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold tracking-[0.16em] uppercase text-[#587155]">
-                      Metrics Summary
-                    </p>
-                    <p className="text-sm font-medium text-[#1F331F]">{formatMetrics(preview.metrics)}</p>
-                    <p className="text-xs text-[#587155]">
-                      {preview.trip_date
-                        ? `已從 GPX time tag 自動帶入探訪日期：${preview.trip_date}`
-                        : "GPX 沒有 time tag，請手動填寫探訪日期。"}
-                    </p>
-                  </div>
-                </div>
+              {preview && (
+                <p className="text-xs text-[#587155]">
+                  {preview.trip_date ? `✓ 探訪日期已帶入：${preview.trip_date}` : "GPX 無 time tag，請手動填寫探訪日期。"}
+                </p>
               )}
+
               <textarea name="gpx_text" hidden value={gpxText} readOnly />
             </div>
           ) : (
-            <div className="space-y-2">
-              <p className="text-sm font-semibold text-[#1F331F]">GPX 軌跡</p>
-              {initialData.gpx_data ? (
-                <div className="space-y-3">
-                  <div className="overflow-hidden rounded-[20px] border border-[#D8E4D3]">
-                    <DynamicSimplifiedTrackMap
-                      track={initialData.gpx_data ? parseSimplifiedTrack(initialData.gpx_data) : []}
-                      className="h-[200px] w-full"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setReplaceGpx(true)}
-                    className="rounded-full border border-[#9DB69A] px-4 py-2 text-sm font-medium text-[#162417] transition hover:bg-[#EEF4EA]"
-                  >
-                    更換 GPX
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setReplaceGpx(true)}
-                  className="rounded-full border border-[#9DB69A] px-4 py-2 text-sm font-medium text-[#162417] transition hover:bg-[#EEF4EA]"
-                >
-                  上傳 GPX
-                </button>
-              )}
+            <div className="flex items-center justify-between rounded-[20px] border border-[#D8E4D3] bg-white px-4 py-3">
+              <p className="flex items-center gap-2 text-sm text-[#1F331F]">
+                <span>📄</span>
+                <span className="font-medium">GPX 軌跡</span>
+                {initialData.gpx_data
+                  ? <span className="text-xs text-[#9DB69A]">· 已上傳</span>
+                  : <span className="text-xs text-[#D2A9A1]">· 尚未上傳</span>}
+              </p>
+              <button
+                type="button"
+                onClick={() => setReplaceGpx(true)}
+                className="rounded-full border border-[#9DB69A] px-3 py-1 text-xs font-medium text-[#162417] transition hover:bg-[#EEF4EA]"
+              >
+                {initialData.gpx_data ? "更換" : "上傳"}
+              </button>
             </div>
           )}
 
@@ -484,72 +536,187 @@ export default function ContributeForm({
             />
           </div>
         </>
-      ) : (
+      )}
+
+      {/* ========== Create mode: canyon selector + trip date ========== */}
+      {mode === "create" && preview && (
         <>
-          {/* Create mode: show GPX upload section */}
-          {/* ---------- Canyon mode selector ---------- */}
           <div className="space-y-2">
             <label htmlFor="canyon_mode" className="text-sm font-medium text-[#1F331F]">
               溪谷路線 *
             </label>
-            <select
-              id="canyon_mode"
-              name="canyon_mode"
-              required
-              value={canyonMode}
-              onChange={(e) => setCanyonMode(e.target.value as "" | "select" | "create")}
-              className={inputCls}
-            >
-              <option value="">選擇方式…</option>
-              <option value="select">選擇現有溪谷</option>
-              <option value="create">建立新溪谷</option>
-            </select>
+            <CanyonSelector canyons={canyons} editMode={false} />
           </div>
 
-          {/* ---------- Select existing canyon ---------- */}
-          {canyonMode === "select" && (
-            <div className="space-y-2">
-              <label htmlFor="canyon_id" className="text-sm font-medium text-[#1F331F]">
-                現有溪谷 *
-              </label>
-              <select id="canyon_id" name="canyon_id" required className={inputCls}>
-                <option value="">選擇溪谷…</option>
-                {canyons.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* ---------- Create new canyon ---------- */}
-          {canyonMode === "create" && (
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-[#1F331F]">
-                新溪谷資訊
-              </label>
-              <input
-                name="new_canyon_name"
-                required
-                placeholder="溪谷名稱（例：鹿皮溪）"
-                className={inputCls}
-              />
-              <input
-                name="new_canyon_region"
-                required
-                placeholder="地區（例：宜蘭）"
-                className={inputCls}
-              />
-            </div>
-          )}
+          <div className="space-y-2">
+            <label htmlFor="trip_date" className="text-sm font-medium text-[#1F331F]">
+              探訪日期 *
+            </label>
+            <input
+              id="trip_date"
+              name="trip_date"
+              type="date"
+              required
+              defaultValue={preview?.trip_date ?? ""}
+              className={inputCls}
+            />
+          </div>
         </>
       )}
 
-      {/* Always show form fields for edit mode, or for create mode when preview exists */}
+      {/* ========== Form body (both modes) ========== */}
       {(mode === "edit" || (mode === "create" && preview)) && (
         <>
-          {/* ---------- Ratings & related fields ---------- */}
+          {/* ---------- 入/出溪點 ---------- */}
+          <div className="space-y-3">
+            <p className="text-sm font-semibold text-[#1F331F]">入/出溪點</p>
+            <p className="text-xs text-[#587155]">可在地圖拖曳標記，或直接輸入座標</p>
+
+            {/* Draggable map */}
+            <div className="overflow-hidden rounded-[20px] border border-[#D8E4D3]">
+              {showDraggableMap ? (
+                <DynamicDraggableMarkersMap
+                  trackPoints={activeTrackPoints}
+                  entryPosition={entryPosition!}
+                  exitPosition={exitPosition!}
+                  parkingPosition={showParkingMarker ? parkingPosition : null}
+                  onPositionChange={handlePositionChange}
+                  onParkingPositionChange={handleParkingPositionChange}
+                  className="h-[300px] w-full"
+                />
+              ) : (
+                <div className="flex h-[200px] w-full items-center justify-center text-sm text-[#587155]">
+                  上傳 GPX 後顯示地圖
+                </div>
+              )}
+            </div>
+
+            {/* Entry/Exit coordinate inputs */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-[#587155]">▲ 入溪點</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-xs text-[#9DB69A]">緯度</label>
+                    <input
+                      name="entry_lat"
+                      type="number"
+                      step="any"
+                      value={entryPosition?.lat ?? ""}
+                      onChange={(e) => {
+                        const v = parseFloat(e.target.value);
+                        setEntryPosition((prev) => prev ? { ...prev, lat: v } : { lat: v, lng: 0 });
+                      }}
+                      placeholder="24.xxxx"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-[#9DB69A]">經度</label>
+                    <input
+                      name="entry_lng"
+                      type="number"
+                      step="any"
+                      value={entryPosition?.lng ?? ""}
+                      onChange={(e) => {
+                        const v = parseFloat(e.target.value);
+                        setEntryPosition((prev) => prev ? { ...prev, lng: v } : { lat: 0, lng: v });
+                      }}
+                      placeholder="121.xxxx"
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-[#587155]">▼ 出溪點</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-xs text-[#9DB69A]">緯度</label>
+                    <input
+                      name="exit_lat"
+                      type="number"
+                      step="any"
+                      value={exitPosition?.lat ?? ""}
+                      onChange={(e) => {
+                        const v = parseFloat(e.target.value);
+                        setExitPosition((prev) => prev ? { ...prev, lat: v } : { lat: v, lng: 0 });
+                      }}
+                      placeholder="24.xxxx"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-[#9DB69A]">經度</label>
+                    <input
+                      name="exit_lng"
+                      type="number"
+                      step="any"
+                      value={exitPosition?.lng ?? ""}
+                      onChange={(e) => {
+                        const v = parseFloat(e.target.value);
+                        setExitPosition((prev) => prev ? { ...prev, lng: v } : { lat: 0, lng: v });
+                      }}
+                      placeholder="121.xxxx"
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ---------- 停車場座標 ---------- */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <p className="text-sm font-semibold text-[#1F331F]">停車場座標</p>
+              <button
+                type="button"
+                onClick={enableParkingMarker}
+                disabled={!exitPosition}
+                className="flex items-center gap-1 rounded-full bg-[#3b82f6] px-3 py-1 text-xs text-white transition hover:bg-[#2563eb] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span>🚗</span>
+                <span>在地圖上設定</span>
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-xs text-[#9DB69A]">緯度</label>
+                <input
+                  name="parking_lat"
+                  type="number"
+                  step="any"
+                  value={parkingPosition?.lat ?? ""}
+                  onChange={(e) => setParkingPosition((prev) => prev ? { ...prev, lat: parseFloat(e.target.value) } : null)}
+                  className={inputCls}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-[#9DB69A]">經度</label>
+                <input
+                  name="parking_lng"
+                  type="number"
+                  step="any"
+                  value={parkingPosition?.lng ?? ""}
+                  onChange={(e) => setParkingPosition((prev) => prev ? { ...prev, lng: parseFloat(e.target.value) } : null)}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* ---------- 溪谷路線 (edit mode only, after parking) ---------- */}
+          {mode === "edit" && initialData && (
+            <CanyonSelector
+              canyons={canyons}
+              editMode={true}
+              initialCanyonId={initialData.canyon_id}
+              initialCanyonName={initialData.canyon_name}
+            />
+          )}
+
+          {/* ---------- 路線統計 ---------- */}
           <div className="space-y-2">
             <p className="text-sm font-semibold text-[#1F331F]">路線統計</p>
             <div className="grid grid-cols-2 gap-4">
@@ -577,6 +744,7 @@ export default function ContributeForm({
                   name="total_drop_m"
                   type="number"
                   step="1"
+                  min={0}
                   value={totalDropM}
                   onChange={(e) => setTotalDropM(e.target.value)}
                   className={inputCls}
@@ -585,166 +753,50 @@ export default function ContributeForm({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-[#1F331F]">入/出溪點</p>
-            <p className="text-xs text-[#587155]">
-              拖曳標記調整位置，系統會自動吸附到 GPX 軌跡點
-            </p>
-            <div className="overflow-hidden rounded-[20px] border border-[#D8E4D3]">
-              {/* create mode: show draggable map after GPX parsed */}
-              {mode === "create" && preview?.trackPoints && entryPosition && exitPosition ? (
-                <DynamicDraggableMarkersMap
-                  trackPoints={preview.trackPoints}
-                  entryPosition={entryPosition}
-                  exitPosition={exitPosition}
-                  parkingPosition={showParkingMarker ? parkingPosition : null}
-                  onPositionChange={handlePositionChange}
-                  onParkingPositionChange={handleParkingPositionChange}
-                  className="h-[300px] w-full"
-                />
-              ) : /* edit mode: replacing GPX */
-              replaceGpx && preview?.trackPoints && entryPosition && exitPosition ? (
-                <DynamicDraggableMarkersMap
-                  trackPoints={preview.trackPoints}
-                  entryPosition={entryPosition}
-                  exitPosition={exitPosition}
-                  parkingPosition={showParkingMarker ? parkingPosition : null}
-                  onPositionChange={handlePositionChange}
-                  onParkingPositionChange={handleParkingPositionChange}
-                  className="h-[300px] w-full"
-                />
-              ) : /* edit mode: show existing GPX */
-              initialData?.gpx_data && entryPosition && exitPosition ? (
-                <DynamicDraggableMarkersMap
-                  trackPoints={parseGpxToTrackPoints(initialData.gpx_data)}
-                  entryPosition={entryPosition}
-                  exitPosition={exitPosition}
-                  parkingPosition={showParkingMarker ? parkingPosition : null}
-                  onPositionChange={handlePositionChange}
-                  onParkingPositionChange={handleParkingPositionChange}
-                  className="h-[300px] w-full"
-                />
-              ) : (
-                <div className="flex h-[300px] w-full items-center justify-center text-sm text-[#587155]">
-                  上傳 GPX 後顯示地圖
-                </div>
-              )}
-            </div>
-            {/* Hidden inputs for server submission */}
-            <input name="entry_lat" type="hidden" value={entryPosition?.lat ?? ""} />
-            <input name="entry_lng" type="hidden" value={entryPosition?.lng ?? ""} />
-            <input name="exit_lat" type="hidden" value={exitPosition?.lat ?? ""} />
-            <input name="exit_lng" type="hidden" value={exitPosition?.lng ?? ""} />
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold text-[#1F331F]">停車場座標</p>
-              <button
-                type="button"
-                onClick={enableParkingMarker}
-                disabled={!exitPosition}
-                className="flex items-center gap-1 rounded-full bg-[#3b82f6] px-3 py-1 text-xs text-white transition hover:bg-[#2563eb] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <span>🚗</span>
-                <span>在地圖上設定</span>
-              </button>
-              <span
-                className="group relative cursor-help text-xs text-[#9DB69A]"
-                title="按下後拖曳地圖上的🚗標記來設定停車場位置"
-              >
-                ?
-                <span className="absolute bottom-full left-1/2 mb-1 hidden w-48 -translate-x-1/2 rounded bg-[#162417] px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:block group-hover:opacity-100">
-                  按下後拖曳地圖上的🚗標記來設定停車場位置
-                </span>
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-[#1F331F]">緯度</label>
-                <input
-                  name="parking_lat"
-                  type="number"
-                  step="any"
-                  value={parkingPosition?.lat ?? ""}
-                  onChange={(e) => setParkingPosition((prev) => prev ? { ...prev, lat: parseFloat(e.target.value) } : null)}
-                  className={inputCls}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-[#1F331F]">經度</label>
-                <input
-                  name="parking_lng"
-                  type="number"
-                  step="any"
-                  value={parkingPosition?.lng ?? ""}
-                  onChange={(e) => setParkingPosition((prev) => prev ? { ...prev, lng: parseFloat(e.target.value) } : null)}
-                  className={inputCls}
-                />
-              </div>
-            </div>
-          </div>
-
+          {/* ---------- 時間 ---------- */}
           <div className="space-y-2">
             <p className="text-sm font-semibold text-[#1F331F]">
-              時間（分鐘）
+              時間
               {mode === "create" && (
                 <span className="ml-1 text-xs font-normal text-[#9DB69A]">自動計算</span>
               )}
             </p>
             <div className="grid grid-cols-3 gap-4">
-              <div className="space-y-1">
-                <label htmlFor="approach_time_min" className="text-sm font-medium text-[#1F331F]">
-                  接近
-                </label>
-                <input
-                  id="approach_time_min"
-                  name="approach_time_min"
-                  type="number"
-                  min={0}
-                  value={approachTimeMin}
-                  onChange={(e) => setApproachTimeMin(e.target.value)}
-                  className={inputCls}
-                />
-              </div>
-              <div className="space-y-1">
-                <label htmlFor="tour_time_min" className="text-sm font-medium text-[#1F331F]">
-                  溯行
-                </label>
-                <input
-                  id="tour_time_min"
-                  name="tour_time_min"
-                  type="number"
-                  min={0}
-                  value={tourTimeMin}
-                  onChange={(e) => setTourTimeMin(e.target.value)}
-                  className={inputCls}
-                />
-              </div>
-              <div className="space-y-1">
-                <label htmlFor="return_time_min" className="text-sm font-medium text-[#1F331F]">
-                  回程
-                </label>
-                <input
-                  id="return_time_min"
-                  name="return_time_min"
-                  type="number"
-                  min={0}
-                  value={returnTimeMin}
-                  onChange={(e) => setReturnTimeMin(e.target.value)}
-                  className={inputCls}
-                />
-              </div>
+              {[
+                { id: "approach_time_min", label: "接近", value: approachTimeMin, setter: setApproachTimeMin },
+                { id: "tour_time_min", label: "溯行", value: tourTimeMin, setter: setTourTimeMin },
+                { id: "return_time_min", label: "回程", value: returnTimeMin, setter: setReturnTimeMin },
+              ].map(({ id, label, value, setter }) => (
+                <div key={id} className="space-y-1">
+                  <label htmlFor={id} className="text-sm font-medium text-[#1F331F]">
+                    {label}
+                  </label>
+                  <input
+                    id={id}
+                    name={id}
+                    type="number"
+                    min={0}
+                    value={value}
+                    onChange={(e) => setter(e.target.value)}
+                    placeholder="分鐘"
+                    className={inputCls}
+                  />
+                  {value && parseInt(value) >= 60 && (
+                    <p className="text-xs text-[#9DB69A]">≈ {formatMinutes(value)}</p>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* ---------- Shuttle & notes ---------- */}
+          {/* ---------- 推薦指數 ---------- */}
           <div className="space-y-2">
-            <label htmlFor="rating" className="text-sm font-medium text-[#1F331F]">
-              推薦指數（1–5）
-            </label>
-            <input id="rating" name="rating" type="number" min={1} max={5} className={inputCls} />
+            <label className="text-sm font-medium text-[#1F331F]">推薦指數</label>
+            <StarRating value={rating} onChange={setRating} />
+            <input name="rating" type="hidden" value={rating > 0 ? rating.toString() : ""} />
           </div>
+
+          {/* ---------- 接駁資訊 ---------- */}
           <div className="space-y-2">
             <label htmlFor="shuttle_info" className="text-sm font-medium text-[#1F331F]">
               接駁資訊
@@ -753,12 +805,13 @@ export default function ContributeForm({
               id="shuttle_info"
               name="shuttle_info"
               rows={2}
+              defaultValue={initialData?.shuttle_info ?? ""}
               placeholder="接駁方式說明（留空表示無接駁）"
               className={inputCls}
             />
           </div>
 
-          {/* ---------- Notes ---------- */}
+          {/* ---------- 備註 ---------- */}
           <div className="space-y-2">
             <label htmlFor="notes" className="text-sm font-medium text-[#1F331F]">
               備註
@@ -766,17 +819,18 @@ export default function ContributeForm({
             <textarea
               id="notes"
               name="notes"
-              rows={4}
-              placeholder="溪況說明、特別注意事項…"
+              rows={5}
+              defaultValue={initialData?.notes ?? ""}
+              placeholder={"溪況說明（水位、瀑布狀況）\n攜帶裝備（繩子長度、確保器）\n固定點狀況（新舊、材質）\n路況（崩塌、倒木、路跡）\n其他注意事項…"}
               className={inputCls}
             />
           </div>
 
-          {/* ---------- Ratings ---------- */}
+          {/* ---------- 難度 ---------- */}
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
               <label htmlFor="v_rating" className="text-sm font-medium text-[#1F331F]">
-                V 等級 (1-7)
+                V 等級 (1–7)
               </label>
               <input
                 id="v_rating"
@@ -784,13 +838,14 @@ export default function ContributeForm({
                 type="number"
                 min={1}
                 max={7}
+                value={vRating}
+                onChange={(e) => setVRating(e.target.value)}
                 className={inputCls}
               />
             </div>
-
             <div className="space-y-2">
               <label htmlFor="a_rating" className="text-sm font-medium text-[#1F331F]">
-                A 等級 (1-7)
+                A 等級 (1–7)
               </label>
               <input
                 id="a_rating"
@@ -798,15 +853,22 @@ export default function ContributeForm({
                 type="number"
                 min={1}
                 max={7}
+                value={aRating}
+                onChange={(e) => setARating(e.target.value)}
                 className={inputCls}
               />
             </div>
-
             <div className="space-y-2">
               <label htmlFor="t_rating" className="text-sm font-medium text-[#1F331F]">
                 T 等級
               </label>
-              <select id="t_rating" name="t_rating" className={inputCls}>
+              <select
+                id="t_rating"
+                name="t_rating"
+                value={tRating}
+                onChange={(e) => setTRating(e.target.value)}
+                className={inputCls}
+              >
                 {T_RATINGS.map((tr) => (
                   <option key={tr.value} value={tr.value}>
                     {tr.label}
@@ -816,13 +878,21 @@ export default function ContributeForm({
             </div>
           </div>
 
-          {/* ---------- Rappel details ---------- */}
+          {/* ---------- 垂降 ---------- */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <label htmlFor="raps_count" className="text-sm font-medium text-[#1F331F]">
                 垂降次數
               </label>
-              <input id="raps_count" name="raps_count" type="number" min={0} className={inputCls} />
+              <input
+                id="raps_count"
+                name="raps_count"
+                type="number"
+                min={0}
+                value={rapsCount}
+                onChange={(e) => setRapsCount(e.target.value)}
+                className={inputCls}
+              />
             </div>
             <div className="space-y-2">
               <label htmlFor="longest_rappel_m" className="text-sm font-medium text-[#1F331F]">
@@ -834,6 +904,8 @@ export default function ContributeForm({
                 type="number"
                 min={0}
                 step="0.1"
+                value={longestRappelM}
+                onChange={(e) => setLongestRappelM(e.target.value)}
                 className={inputCls}
               />
             </div>
@@ -843,15 +915,12 @@ export default function ContributeForm({
 
       {/* ---------- Error ---------- */}
       {state.error && (
-        <p
-          role="alert"
-          className="rounded-2xl border border-[#D2A9A1] bg-[#FFF3F1] px-4 py-3 text-sm text-[#7A2E1F]"
-        >
+        <p role="alert" className="rounded-2xl border border-[#D2A9A1] bg-[#FFF3F1] px-4 py-3 text-sm text-[#7A2E1F]">
           {state.error}
         </p>
       )}
 
-      {/* Hidden trip_report_id for edit mode */}
+      {/* Hidden fields */}
       {mode === "edit" && initialData && (
         <input name="trip_report_id" type="hidden" value={initialData.id} />
       )}
