@@ -61,7 +61,27 @@ export default function CanyonDetailClient({ trips, creatorNames, waypoints, can
       {/* RIGHT: Info + Trip Reports */}
       <div className={`min-w-0 flex w-full flex-col gap-4 px-4 md:px-0 ${hasMap ? "md:w-2/5" : ""}`}>
         <div>
-          <h2 className="text-3xl font-bold text-[#1F331F]">{canyon.name}</h2>
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-3xl font-bold text-[#1F331F]">{canyon.name}</h2>
+            {canyon.summary_facts.avg_rating != null && (
+              <div className="flex shrink-0 flex-col items-center rounded-xl border border-[#D5DEC9] bg-[#FFFEF8] px-3 py-2">
+                <div className="flex gap-0.5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <span
+                      key={star}
+                      className="text-xl leading-none"
+                      style={{ color: star <= Math.round(canyon.summary_facts.avg_rating!) ? "#F59E0B" : "#D1D5DB" }}
+                    >
+                      ★
+                    </span>
+                  ))}
+                </div>
+                <span className="mt-0.5 text-xs text-[#9EB89B]">
+                  {canyon.summary_facts.avg_rating.toFixed(1)} / 5
+                </span>
+              </div>
+            )}
+          </div>
           <div className="mt-1 flex flex-wrap gap-2 text-sm text-[#4E654D]">
             <span>{canyon.region}</span>
             {canyon.river_system && <span>· {canyon.river_system}</span>}
