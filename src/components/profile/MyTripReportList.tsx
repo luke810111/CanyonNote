@@ -11,7 +11,7 @@ interface MyTripReportListProps {
   userId: string;
 }
 
-export default function MyTripReportList({ trips, userId }: MyTripReportListProps) {
+export default function MyTripReportList({ trips }: MyTripReportListProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedTrip, setSelectedTrip] = useState<UserTripReport | null>(null);
   const [deleting, setDeleting] = useState(false);

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { getTripReportForEdit } from "@/lib/data/trips";
 import ContributeForm from "@/components/contribute/ContributeForm";
-import { getUserTripReports } from "@/lib/data/trips";
 
 export const dynamic = "force-dynamic";
 
