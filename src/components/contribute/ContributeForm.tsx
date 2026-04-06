@@ -120,8 +120,8 @@ export default function ContributeForm({
       ? { lat: initialData.exit_lat, lng: initialData.exit_lng }
       : null
   );
-  // GPX state for edit mode
-  const [gpxText, setGpxText] = useState(initialData?.gpx_data ?? "");
+  // GPX state for edit mode (always start empty; user uploads new GPX to replace)
+  const [gpxText, setGpxText] = useState("");
   const [fileName, setFileName] = useState("");
   const [gpxError, setGpxError] = useState<string | null>(null);
   const [preview, setPreview] = useState<GpxIngestResult | null>(null);
