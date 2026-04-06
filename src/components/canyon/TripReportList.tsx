@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import type { TripReport } from "@/types/canyon";
+import type { TripReport, TripReportWithProfile } from "@/types/canyon";
 
 const WATER_LABELS: Record<string, string> = {
   dry: "乾旱",
@@ -21,7 +21,7 @@ const WATER_COLORS: Record<string, string> = {
 };
 
 interface TripReportListProps {
-  trips: TripReport[];
+  trips: TripReportWithProfile[];
   selectedTripId?: string;
   onSelect?: (tripId: string) => void;
 }
@@ -106,7 +106,12 @@ export default function TripReportList({ trips, selectedTripId, onSelect }: Trip
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="truncate text-base font-semibold text-[#1F331F]">{gpxName}</span>
-                    <span className="text-xs text-[#678264]">{getTripDateLabel(trip)}</span>
+                    <span className="text-xs text-[#678264]">
+                      {getTripDateLabel(trip)}
+                      {trip.profiles?.display_name && (
+                        <> · {trip.profiles.display_name}</>
+                      )}
+                    </span>
                   </div>
 
                   <div className="mt-3 flex flex-wrap gap-2">

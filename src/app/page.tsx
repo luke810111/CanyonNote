@@ -9,9 +9,15 @@ export default async function Home() {
   } = await supabase.auth.getUser();
   const routes = await getExplorerRoutes();
 
+  const supabaseForCount = await createSupabaseServer();
+  const { count: memberCount } = await supabaseForCount
+    .from("profiles")
+    .select("id", { count: "exact", head: true });
+
   return (
     <ExplorerPage
       routes={routes}
+      memberCount={memberCount ?? 0}
       authUser={
         user
           ? {

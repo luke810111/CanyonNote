@@ -35,8 +35,8 @@ interface RouteMapWithChartProps {
 }
 
 // Total chart panel height = chart body + fold handle (32px)
-const DESKTOP_CHART_BODY_HEIGHT = 222;
-const MOBILE_CHART_BODY_HEIGHT = 146;
+const DESKTOP_CHART_BODY_HEIGHT = 255;
+const MOBILE_CHART_BODY_HEIGHT = 168;
 
 export default function RouteMapWithChart({ gpxData, color = "#FF6B35", waypoints }: RouteMapWithChartProps) {
   const [hoveredPoint, setHoveredPoint] = useState<HoverPoint | null>(null);

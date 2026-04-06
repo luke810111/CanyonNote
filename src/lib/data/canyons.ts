@@ -190,7 +190,10 @@ export async function getCanyonBySlug(slug: string): Promise<CanyonDetail | null
     .select(`
       *,
       trip_reports (
-        *
+        *,
+        profiles:created_by (
+          display_name
+        )
       ),
       canyon_waypoints (
         *

@@ -2,6 +2,9 @@ import type { Database } from "@/types/database.types";
 
 export type Canyon = Database["public"]["Tables"]["canyons"]["Row"];
 export type TripReport = Database["public"]["Tables"]["trip_reports"]["Row"];
+export type TripReportWithProfile = TripReport & {
+  profiles: { display_name: string | null } | null;
+};
 export type CanyonWaypoint = Database["public"]["Tables"]["canyon_waypoints"]["Row"];
 export type TripAnnotation = Database["public"]["Tables"]["trip_annotations"]["Row"];
 
@@ -35,7 +38,7 @@ export interface CanyonWithLatestTrip {
 }
 
 export interface CanyonDetail extends Canyon {
-    trip_reports: TripReport[];
+    trip_reports: TripReportWithProfile[];
     canyon_waypoints: CanyonWaypoint[];
     summary_facts: CanyonSummaryFacts;
 }

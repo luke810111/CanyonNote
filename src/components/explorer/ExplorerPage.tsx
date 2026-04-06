@@ -27,13 +27,14 @@ const ExplorerMap = dynamic(() => import("@/components/explorer/ExplorerMap"), {
 
 interface ExplorerPageProps {
   routes: ExplorerRoute[];
+  memberCount: number;
   authUser: {
     email: string | null;
     displayName: string | null;
   } | null;
 }
 
-export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
+export default function ExplorerPage({ routes, memberCount, authUser }: ExplorerPageProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredRoutes, setFilteredRoutes] = useState<ExplorerRoute[]>(routes);
   const [viewMode, setViewMode] = useState<"cards" | "map">("cards");
@@ -43,6 +44,8 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
   const [hoveredPoint, setHoveredPoint] = useState<HoverPoint | null>(null);
   const [panelWidth, setPanelWidth] = useState(384);
   const [isMobile, setIsMobile] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 767px)");
@@ -97,8 +100,8 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
         onClick={() => setViewMode("cards")}
         className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
           viewMode === "cards"
-            ? "bg-[#162417] text-[#F2F7EF]"
-            : "border border-[#D2D9C8] bg-white text-[#3E4E3D] hover:bg-[#F0F5EC]"
+            ? "bg-white text-[#162417] font-semibold"
+            : "border-0 text-[#9DB69A] hover:text-[#F2F7EF]"
         }`}
       >
         卡片總覽
@@ -107,8 +110,8 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
         onClick={() => setViewMode("map")}
         className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
           viewMode === "map"
-            ? "bg-[#162417] text-[#F2F7EF]"
-            : "border border-[#D2D9C8] bg-white text-[#3E4E3D] hover:bg-[#F0F5EC]"
+            ? "bg-white text-[#162417] font-semibold"
+            : "border-0 text-[#9DB69A] hover:text-[#F2F7EF]"
         }`}
       >
         全域地圖
@@ -122,41 +125,87 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
     return (
       <div className="min-h-screen bg-[#F6F4EE]">
         <div className="sticky top-0 z-50 flex items-center gap-3 bg-[#162417] px-4 py-2">
-          <CanyonNoteLogo />
-          {viewModeTabs}
+          {/* Logo + mobile nav dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => isMobile && setNavOpen((o) => !o)}
+              className="flex items-center gap-1 shrink-0"
+              aria-label="導覽選單"
+            >
+              <CanyonNoteLogo />
+              {isMobile && (
+                <span className="text-[#9DB69A] text-xs ml-0.5" style={{ transition: "transform 0.2s", display: "inline-block", transform: navOpen ? "rotate(180deg)" : "rotate(0deg)" }}>
+                  ▼
+                </span>
+              )}
+            </button>
+
+            {/* Mobile dropdown */}
+            {isMobile && navOpen && (
+              <div className="absolute left-0 top-full mt-1 z-[2000] min-w-[120px] rounded-lg border border-[#2A3A2A] bg-[#162417] shadow-lg py-1">
+                <button
+                  onClick={() => { setViewMode("cards"); setNavOpen(false); }}
+                  className={`w-full text-left px-4 py-2 text-sm ${viewMode === "cards" ? "text-white font-semibold" : "text-[#9DB69A] hover:text-white"}`}
+                >
+                  卡片總覽
+                </button>
+                <button
+                  onClick={() => { setViewMode("map"); setNavOpen(false); }}
+                  className={`w-full text-left px-4 py-2 text-sm ${viewMode !== "cards" ? "text-white font-semibold" : "text-[#9DB69A] hover:text-white"}`}
+                >
+                  全域地圖
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Desktop tabs — hidden on mobile */}
+          {!isMobile && viewModeTabs}
           <SearchBar
             query={searchQuery}
             onChange={setSearchQuery}
             onSearch={setSearchQuery}
           />
-          <span className="hidden shrink-0 text-xs text-[#9DB69A] sm:block">
-            {filteredRoutes.length} 條路線
-          </span>
-          <div className="ml-auto flex items-center gap-2 text-xs sm:text-sm">
+          <div className="hidden shrink-0 flex-col text-xs text-[#9DB69A] sm:flex">
+            <span>{filteredRoutes.length} 條路線</span>
+            <span>{memberCount} 位會員</span>
+          </div>
+          <div className="ml-auto relative flex items-center">
             {authUser ? (
               <>
-                <span className="hidden rounded-full border border-[#3B5237] bg-[#203120] px-3 py-1 text-[#F2F7EF] sm:inline-flex">
-                  {authUser.displayName || authUser.email || "已登入"}
-                </span>
-                <Link
-                  href="/contribute"
-                  className="rounded-full border border-[#9DB69A] px-3 py-1 font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417]"
+                <button
+                  onClick={() => setUserMenuOpen((o) => !o)}
+                  className="flex items-center gap-1.5 rounded-full border border-[#9DB69A] px-3 py-1 text-xs font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417] sm:text-sm"
                 >
-                  投稿路線
-                </Link>
-                <form action={logoutAction}>
-                  <button
-                    type="submit"
-                    className="rounded-full border border-[#9DB69A] px-3 py-1 font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417]"
-                  >
-                    登出
-                  </button>
-                </form>
+                  <span>{authUser.displayName || authUser.email || "用戶"}</span>
+                  <span className="text-[10px]" style={{ display: "inline-block", transition: "transform 0.2s", transform: userMenuOpen ? "rotate(180deg)" : "rotate(0deg)" }}>▼</span>
+                </button>
+
+                {userMenuOpen && (
+                  <div className="absolute right-0 top-full mt-1 z-[2000] min-w-[120px] rounded-lg border border-[#2A3A2A] bg-[#162417] shadow-lg py-1">
+                    <Link
+                      href="/contribute"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="block px-4 py-2 text-sm text-[#9DB69A] hover:text-white"
+                    >
+                      上傳資料
+                    </Link>
+                    <form action={logoutAction}>
+                      <button
+                        type="submit"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="w-full text-left px-4 py-2 text-sm text-[#9DB69A] hover:text-white"
+                      >
+                        登出
+                      </button>
+                    </form>
+                  </div>
+                )}
               </>
             ) : (
               <Link
                 href="/auth/login"
-                className="rounded-full border border-[#9DB69A] px-3 py-1 font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417]"
+                className="rounded-full border border-[#9DB69A] px-3 py-1 text-xs font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417] sm:text-sm"
               >
                 登入
               </Link>
@@ -190,41 +239,87 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
 
       {/* TOP BAR — title + search */}
       <div className="absolute left-0 right-0 top-0 z-[1000] flex items-center gap-3 bg-[#162417]/90 px-4 py-2 backdrop-blur-sm">
-        <CanyonNoteLogo />
-        {viewModeTabs}
+        {/* Logo + mobile nav dropdown */}
+        <div className="relative">
+          <button
+            onClick={() => isMobile && setNavOpen((o) => !o)}
+            className="flex items-center gap-1 shrink-0"
+            aria-label="導覽選單"
+          >
+            <CanyonNoteLogo />
+            {isMobile && (
+              <span className="text-[#9DB69A] text-xs ml-0.5" style={{ transition: "transform 0.2s", display: "inline-block", transform: navOpen ? "rotate(180deg)" : "rotate(0deg)" }}>
+                ▼
+              </span>
+            )}
+          </button>
+
+          {/* Mobile dropdown */}
+          {isMobile && navOpen && (
+            <div className="absolute left-0 top-full mt-1 z-[2000] min-w-[120px] rounded-lg border border-[#2A3A2A] bg-[#162417] shadow-lg py-1">
+              <button
+                onClick={() => { setViewMode("cards"); setNavOpen(false); }}
+                className={`w-full text-left px-4 py-2 text-sm ${viewMode !== "map" ? "text-white font-semibold" : "text-[#9DB69A] hover:text-white"}`}
+              >
+                卡片總覽
+              </button>
+              <button
+                onClick={() => { setViewMode("map"); setNavOpen(false); }}
+                className={`w-full text-left px-4 py-2 text-sm ${viewMode === "map" ? "text-white font-semibold" : "text-[#9DB69A] hover:text-white"}`}
+              >
+                全域地圖
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop tabs — hidden on mobile */}
+        {!isMobile && viewModeTabs}
         <SearchBar
           query={searchQuery}
           onChange={setSearchQuery}
           onSearch={setSearchQuery}
         />
-        <span className="shrink-0 text-xs text-[#9DB69A] hidden sm:block">
-          {filteredRoutes.length} 條路線
-        </span>
-        <div className="ml-auto flex items-center gap-2 text-xs sm:text-sm">
+        <div className="hidden shrink-0 flex-col text-xs text-[#9DB69A] sm:flex">
+          <span>{filteredRoutes.length} 條路線</span>
+          <span>{memberCount} 位會員</span>
+        </div>
+        <div className="ml-auto relative flex items-center">
           {authUser ? (
             <>
-              <span className="hidden rounded-full border border-[#3B5237] bg-[#203120] px-3 py-1 text-[#F2F7EF] sm:inline-flex">
-                {authUser.displayName || authUser.email || "已登入"}
-              </span>
-              <Link
-                href="/contribute"
-                className="rounded-full border border-[#9DB69A] px-3 py-1 font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417]"
+              <button
+                onClick={() => setUserMenuOpen((o) => !o)}
+                className="flex items-center gap-1.5 rounded-full border border-[#9DB69A] px-3 py-1 text-xs font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417] sm:text-sm"
               >
-                投稿路線
-              </Link>
-              <form action={logoutAction}>
-                <button
-                  type="submit"
-                  className="rounded-full border border-[#9DB69A] px-3 py-1 font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417]"
-                >
-                  登出
-                </button>
-              </form>
+                <span>{authUser.displayName || authUser.email || "用戶"}</span>
+                <span className="text-[10px]" style={{ display: "inline-block", transition: "transform 0.2s", transform: userMenuOpen ? "rotate(180deg)" : "rotate(0deg)" }}>▼</span>
+              </button>
+
+              {userMenuOpen && (
+                <div className="absolute right-0 top-full mt-1 z-[2000] min-w-[120px] rounded-lg border border-[#2A3A2A] bg-[#162417] shadow-lg py-1">
+                  <Link
+                    href="/contribute"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="block px-4 py-2 text-sm text-[#9DB69A] hover:text-white"
+                  >
+                    上傳資料
+                  </Link>
+                  <form action={logoutAction}>
+                    <button
+                      type="submit"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="w-full text-left px-4 py-2 text-sm text-[#9DB69A] hover:text-white"
+                    >
+                      登出
+                    </button>
+                  </form>
+                </div>
+              )}
             </>
           ) : (
             <Link
               href="/auth/login"
-              className="rounded-full border border-[#9DB69A] px-3 py-1 font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417]"
+              className="rounded-full border border-[#9DB69A] px-3 py-1 text-xs font-medium text-[#F2F7EF] transition hover:bg-[#F2F7EF] hover:text-[#162417] sm:text-sm"
             >
               登入
             </Link>

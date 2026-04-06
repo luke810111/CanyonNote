@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import type { TripReport, CanyonSummaryFacts as SummaryFactsType } from "@/types/canyon";
+import type { TripReportWithProfile, CanyonSummaryFacts as SummaryFactsType } from "@/types/canyon";
 import CanyonSummaryFacts from "@/components/canyon/CanyonSummaryFacts";
 import TripReportList from "@/components/canyon/TripReportList";
 
@@ -30,7 +30,7 @@ interface CanyonInfo {
 }
 
 interface CanyonDetailClientProps {
-  trips: TripReport[];
+  trips: TripReportWithProfile[];
   waypoints: Array<{ id: string; lat: number; lng: number; type: string; name: string | null }>;
   canyon: CanyonInfo;
 }
