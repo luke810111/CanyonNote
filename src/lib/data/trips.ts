@@ -160,6 +160,7 @@ export interface TripReportEditData {
   canyon_name: string;
   trip_date: string;
   gpx_data: string | null;
+  simplified_track: [number, number][] | null;
   water_level: string | null;
   v_rating: number | null;
   a_rating: number | null;
@@ -198,6 +199,7 @@ export async function getTripReportForEdit(
       canyon_id,
       trip_date,
       gpx_data,
+      simplified_track,
       water_level,
       v_rating,
       a_rating,
@@ -238,6 +240,7 @@ export async function getTripReportForEdit(
     canyon_name: row.canyons?.name ?? "",
     trip_date: row.trip_date,
     gpx_data: row.gpx_data ?? null,
+    simplified_track: row.simplified_track ?? null,
     water_level: row.water_level,
     v_rating: row.v_rating,
     a_rating: row.a_rating,

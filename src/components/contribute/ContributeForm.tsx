@@ -397,7 +397,10 @@ export default function ContributeForm({
   /* ---- Determine active trackPoints for draggable map ---- */
   const activeTrackPoints: TrackPoint[] = (() => {
     if (preview?.trackPoints) return preview.trackPoints;
-    if (initialData?.gpx_data) return parseGpxToTrackPoints(initialData.gpx_data);
+    // edit mode: use simplified_track (already parsed [lat,lng] pairs)
+    if (initialData?.simplified_track && initialData.simplified_track.length > 0) {
+      return initialData.simplified_track.map(([lat, lng]) => ({ lat, lng, ele: 0, time: null }));
+    }
     return [];
   })();
 
@@ -503,13 +506,19 @@ export default function ContributeForm({
               <textarea name="gpx_text" hidden value={gpxText} readOnly />
             </div>
           ) : (
-            <div className="flex items-center justify-between rounded-[20px] border border-[#D8E4D3] bg-white px-4 py-3">
+            <div className="flex items-center justify-between rounded-[28px] border border-[#C9D8C5] bg-[#FAF8F3] px-5 py-4">
               <p className="flex items-center gap-2 text-sm text-[#1F331F]">
                 <span>📄</span>
-                <span className="font-medium">GPX 軌跡</span>
-                {initialData.gpx_data
-                  ? <span className="text-xs text-[#9DB69A]">· 已上傳</span>
-                  : <span className="text-xs text-[#D2A9A1]">· 尚未上傳</span>}
+                {initialData.gpx_data ? (
+                  <span>
+                    <span className="font-medium">GPX 軌跡</span>
+                    {initialData.distance_km
+                      ? <span className="ml-2 text-xs text-[#9DB69A]">· {Number(initialData.distance_km).toFixed(1)} km · 已上傳</span>
+                      : <span className="ml-2 text-xs text-[#9DB69A]">· 已上傳</span>}
+                  </span>
+                ) : (
+                  <span className="text-[#D2A9A1]">尚未上傳 GPX</span>
+                )}
               </p>
               <button
                 type="button"
@@ -538,30 +547,21 @@ export default function ContributeForm({
         </>
       )}
 
-      {/* ========== Create mode: canyon selector + trip date ========== */}
+      {/* create mode trip date (before form body, after GPX upload) */}
       {mode === "create" && preview && (
-        <>
-          <div className="space-y-2">
-            <label htmlFor="canyon_mode" className="text-sm font-medium text-[#1F331F]">
-              溪谷路線 *
-            </label>
-            <CanyonSelector canyons={canyons} editMode={false} />
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="trip_date" className="text-sm font-medium text-[#1F331F]">
-              探訪日期 *
-            </label>
-            <input
-              id="trip_date"
-              name="trip_date"
-              type="date"
-              required
-              defaultValue={preview?.trip_date ?? ""}
-              className={inputCls}
-            />
-          </div>
-        </>
+        <div className="space-y-2">
+          <label htmlFor="trip_date" className="text-sm font-medium text-[#1F331F]">
+            探訪日期 *
+          </label>
+          <input
+            id="trip_date"
+            name="trip_date"
+            type="date"
+            required
+            defaultValue={preview?.trip_date ?? ""}
+            className={inputCls}
+          />
+        </div>
       )}
 
       {/* ========== Form body (both modes) ========== */}
@@ -706,14 +706,16 @@ export default function ContributeForm({
             </div>
           </div>
 
-          {/* ---------- 溪谷路線 (edit mode only, after parking) ---------- */}
-          {mode === "edit" && initialData && (
+          {/* ---------- 溪谷路線 (after parking, both modes) ---------- */}
+          {mode === "edit" ? (
             <CanyonSelector
               canyons={canyons}
               editMode={true}
-              initialCanyonId={initialData.canyon_id}
-              initialCanyonName={initialData.canyon_name}
+              initialCanyonId={initialData?.canyon_id}
+              initialCanyonName={initialData?.canyon_name}
             />
+          ) : (
+            <CanyonSelector canyons={canyons} editMode={false} />
           )}
 
           {/* ---------- 路線統計 ---------- */}
