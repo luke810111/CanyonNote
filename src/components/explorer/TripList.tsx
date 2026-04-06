@@ -136,7 +136,11 @@ export default function TripList({ trips, selectedTripId, onSelect }: TripListPr
                 >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="truncate text-sm font-semibold text-[#1D2B1D]">{gpxName}</span>
-                    <span className="text-xs text-[#678264]">{getTripDateLabel(trip)}</span>
+                    <span className="text-xs text-[#678264]">
+                      {getTripDateLabel(trip)}
+                      {" · "}
+                      {trip.creator_display_name ?? "匿名"}
+                    </span>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <span className="rounded-full border border-[#D5DEC9] bg-white px-2.5 py-1 text-xs text-[#4E654D]">

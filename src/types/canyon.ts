@@ -80,6 +80,7 @@ export interface ExplorerTripReport {
     id: string;
     trip_date: string;
     like_count: number;
+    creator_display_name: string | null;
     simplified_track: [number, number][] | null;
     gpx_data: string | null;
     // Per-trip location overrides

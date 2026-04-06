@@ -34,6 +34,7 @@ type RawExplorerTrip = {
   tour_time_min: number | null;
   return_time_min: number | null;
   notes: string | null;
+  profiles: { display_name: string | null } | null;
 };
 
 type RawExplorerCanyon = {
@@ -91,7 +92,8 @@ export async function getExplorerRoutes(): Promise<ExplorerRoute[]> {
         distance_km, duration_min, elevation_gain, elevation_loss,
         max_elevation, min_elevation, rating, v_rating, a_rating,
         t_rating, water_level, raps_count, longest_rappel_m,
-        approach_time_min, tour_time_min, return_time_min, notes
+        approach_time_min, tour_time_min, return_time_min, notes,
+        profiles ( display_name )
       )
     `)
     .order("name");
@@ -116,6 +118,7 @@ export async function getExplorerRoutes(): Promise<ExplorerRoute[]> {
         .map((t) => ({
           ...t,
           simplified_track: normalizeTrack(t.simplified_track),
+          creator_display_name: t.profiles?.display_name ?? null,
         } as ExplorerTripReport));
 
       return {
