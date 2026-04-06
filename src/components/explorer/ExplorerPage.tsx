@@ -237,7 +237,7 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
       </div>
 
       {/* TOP BAR — title + search */}
-      <div className="absolute left-0 right-0 top-0 z-[1000] flex items-center gap-3 bg-[#162417]/90 px-4 py-2 backdrop-blur-sm">
+      <div className="absolute left-0 right-0 top-0 z-[2000] flex items-center gap-3 bg-[#162417]/90 px-4 py-2 backdrop-blur-sm">
         {/* Logo + mobile nav dropdown */}
         <div className="relative">
           <button
