@@ -24,12 +24,12 @@ interface ContributeFormProps {
 /* ------------------------------------------------------------------ */
 
 const T_RATINGS = [
-  { value: "1", label: "I" },
-  { value: "2", label: "II" },
-  { value: "3", label: "III" },
-  { value: "4", label: "IV" },
-  { value: "5", label: "V" },
-  { value: "6", label: "VI" },
+  { value: "I", label: "I" },
+  { value: "II", label: "II" },
+  { value: "III", label: "III" },
+  { value: "IV", label: "IV" },
+  { value: "V", label: "V" },
+  { value: "VI", label: "VI" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -272,7 +272,7 @@ export default function ContributeForm({
     initialData?.a_rating?.toString() ?? "1"
   );
   const [tRating, setTRating] = useState<string>(
-    initialData?.t_rating ?? "1"
+    initialData?.t_rating ?? "I"
   );
 
   // Rappel
