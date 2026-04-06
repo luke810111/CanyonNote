@@ -63,6 +63,32 @@ function formatMetrics(metrics: GpxIngestResult["metrics"]) {
   return `距離 ${metrics.distanceKm.toFixed(1)} km · 爬升 ${Math.round(metrics.elevationGain)} m · 時間 ${Math.round(metrics.durationMin)} min`;
 }
 
+/** Parse simplified_track from gpx_data JSON string */
+function parseSimplifiedTrack(gpxData: string): [number, number][] {
+  try {
+    const data = JSON.parse(gpxData);
+    if (Array.isArray(data) && data.length > 0) {
+      const first = data[0];
+      if (Array.isArray(first)) {
+        return data as [number, number][];
+      }
+      if (typeof first === "object" && first !== null && "lat" in first && "lng" in first) {
+        return data.map((p: { lat: number; lng: number }) => [p.lat, p.lng] as [number, number]);
+      }
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+/** Parse gpx_data to TrackPoint[] for draggable map */
+function parseGpxToTrackPoints(gpxData: string | null): TrackPoint[] {
+  if (!gpxData) return [];
+  const track = parseSimplifiedTrack(gpxData);
+  return track.map(([lat, lng]) => ({ lat, lng, ele: 0, time: null }));
+}
+
 /* ------------------------------------------------------------------ */
 /*  Main form                                                          */
 /* ------------------------------------------------------------------ */
@@ -75,11 +101,6 @@ export default function ContributeForm({
   const action = mode === "edit" ? updateTripReportAction : submitTripReportAction;
   const [state, formAction] = useActionState(action, initialContributionState);
   
-  // For edit mode, initialize state from initialData
-  const [gpxText, setGpxText] = useState("");
-  const [fileName, setFileName] = useState("");
-  const [gpxError, setGpxError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<GpxIngestResult | null>(null);
   const [canyonMode, setCanyonMode] = useState<"" | "select" | "create">("select");
   const [totalDropM, setTotalDropM] = useState<string>(
     initialData?.total_drop_m?.toString() ?? ""
@@ -99,6 +120,13 @@ export default function ContributeForm({
       ? { lat: initialData.exit_lat, lng: initialData.exit_lng }
       : null
   );
+  // GPX state for edit mode
+  const [gpxText, setGpxText] = useState(initialData?.gpx_data ?? "");
+  const [fileName, setFileName] = useState("");
+  const [gpxError, setGpxError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<GpxIngestResult | null>(null);
+  const [replaceGpx, setReplaceGpx] = useState(false); // edit mode: show "更換" UI
+  // ... existing states
   // Parking position state - can be set via map
   const [parkingPosition, setParkingPosition] = useState<{ lat: number; lng: number } | null>(
     initialData?.parking_lat && initialData?.parking_lng
@@ -344,7 +372,7 @@ export default function ContributeForm({
         <textarea name="gpx_text" hidden value={gpxText} readOnly />
       </div>
 
-      {/* Edit mode: show pre-filled form without GPX upload */}
+      {/* Edit mode: show pre-filled form with optional GPX replacement */}
       {mode === "edit" && initialData ? (
         <>
           {/* Canyon (read-only in edit mode) */}
@@ -353,6 +381,93 @@ export default function ContributeForm({
             <p className="text-base text-[#162417]">{initialData.canyon_name}</p>
             <input name="canyon_id" type="hidden" value={initialData.canyon_id} />
           </div>
+
+          {/* GPX section for edit mode - only show when replacing */}
+          {replaceGpx ? (
+            <div className="space-y-4 rounded-[28px] border border-[#C9D8C5] bg-[#FAF8F3] p-5 shadow-[0_20px_60px_rgba(22,36,23,0.06)]">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold tracking-[0.18em] uppercase text-[#587155]">
+                  更換 GPX 軌跡
+                </p>
+                <label htmlFor="gpx_file" className="text-base font-semibold text-[#162417]">
+                  上傳新的 GPX 軌跡檔
+                </label>
+                <p className="text-sm leading-6 text-[#587155]">
+                  成功解析後，系統會自動更新日期與路線統計。
+                </p>
+              </div>
+
+              <input
+                id="gpx_file"
+                type="file"
+                accept=".gpx"
+                required
+                onChange={handleFileChange}
+                className={`${inputCls} file:mr-3 file:rounded-full file:border-0 file:bg-[#162417] file:px-3 file:py-1 file:text-xs file:text-[#F6F4EE]`}
+              />
+
+              {fileName && (
+                <p className="text-xs text-[#587155]">已選擇：{fileName}</p>
+              )}
+
+              {gpxError && (
+                <p
+                  role="alert"
+                  className="rounded-2xl border border-[#D2A9A1] bg-[#FFF3F1] px-4 py-3 text-sm text-[#7A2E1F]"
+                >
+                  {gpxError}
+                </p>
+              )}
+
+              {preview && previewTrack.length > 0 && (
+                <div className="space-y-3 rounded-[24px] border border-[#D8E4D3] bg-white p-4">
+                  <div className="overflow-hidden rounded-[20px] border border-[#D8E4D3]">
+                    <DynamicSimplifiedTrackMap track={previewTrack} className="h-[200px] w-full" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold tracking-[0.16em] uppercase text-[#587155]">
+                      Metrics Summary
+                    </p>
+                    <p className="text-sm font-medium text-[#1F331F]">{formatMetrics(preview.metrics)}</p>
+                    <p className="text-xs text-[#587155]">
+                      {preview.trip_date
+                        ? `已從 GPX time tag 自動帶入探訪日期：${preview.trip_date}`
+                        : "GPX 沒有 time tag，請手動填寫探訪日期。"}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-[#1F331F]">GPX 軌跡</p>
+              {initialData.gpx_data ? (
+                <div className="space-y-3">
+                  <div className="overflow-hidden rounded-[20px] border border-[#D8E4D3]">
+                    <DynamicSimplifiedTrackMap
+                      track={initialData.gpx_data ? parseSimplifiedTrack(initialData.gpx_data) : []}
+                      className="h-[200px] w-full"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReplaceGpx(true)}
+                    className="rounded-full border border-[#9DB69A] px-4 py-2 text-sm font-medium text-[#162417] transition hover:bg-[#EEF4EA]"
+                  >
+                    更換 GPX
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setReplaceGpx(true)}
+                  className="rounded-full border border-[#9DB69A] px-4 py-2 text-sm font-medium text-[#162417] transition hover:bg-[#EEF4EA]"
+                >
+                  上傳 GPX
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Trip date */}
           <div className="space-y-2">
@@ -476,17 +591,28 @@ export default function ContributeForm({
               拖曳標記調整位置，系統會自動吸附到 GPX 軌跡點
             </p>
             <div className="overflow-hidden rounded-[20px] border border-[#D8E4D3]">
-              {entryPosition && exitPosition && preview?.trackPoints && (
+              {/* Show preview map if replacing GPX, otherwise show original GPX map */}
+              {replaceGpx && preview?.trackPoints ? (
                 <DynamicDraggableMarkersMap
                   trackPoints={preview.trackPoints}
-                  entryPosition={entryPosition}
-                  exitPosition={exitPosition}
+                  entryPosition={entryPosition!}
+                  exitPosition={exitPosition!}
                   parkingPosition={showParkingMarker ? parkingPosition : null}
                   onPositionChange={handlePositionChange}
                   onParkingPositionChange={handleParkingPositionChange}
                   className="h-[300px] w-full"
                 />
-              )}
+              ) : initialData?.gpx_data ? (
+                <DynamicDraggableMarkersMap
+                  trackPoints={parseGpxToTrackPoints(initialData.gpx_data)}
+                  entryPosition={entryPosition!}
+                  exitPosition={exitPosition!}
+                  parkingPosition={showParkingMarker ? parkingPosition : null}
+                  onPositionChange={handlePositionChange}
+                  onParkingPositionChange={handleParkingPositionChange}
+                  className="h-[300px] w-full"
+                />
+              ) : null}
             </div>
             {/* Hidden inputs for server submission */}
             <input name="entry_lat" type="hidden" value={entryPosition?.lat ?? ""} />

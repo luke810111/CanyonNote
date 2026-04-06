@@ -12,7 +12,7 @@ interface Position {
   lng: number;
 }
 
-interface DraggableMarkersMapProps {
+export interface DraggableMarkersMapProps {
   trackPoints: TrackPoint[];
   entryPosition: Position;
   exitPosition: Position;

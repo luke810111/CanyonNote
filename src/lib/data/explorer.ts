@@ -123,8 +123,10 @@ export async function getExplorerRoutes(): Promise<ExplorerRoute[]> {
       .in("id", Array.from(creatorIds));
 
     if (profilesData) {
-      for (const profile of profilesData) {
-        creatorNames[profile.id] = profile.display_name;
+      for (const profile of profilesData as Array<{ id: string; display_name: string | null }>) {
+        if (profile.display_name) {
+          creatorNames[profile.id] = profile.display_name;
+        }
       }
     }
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import type { DraggableMarkersMapProps } from "@/components/map/DraggableMarkersMap";
 
 const DraggableMarkersMap = dynamic(
   () => import("@/components/map/DraggableMarkersMap"),
@@ -14,6 +15,6 @@ const DraggableMarkersMap = dynamic(
   },
 );
 
-export default function DynamicDraggableMarkersMap(props: Parameters<typeof DraggableMarkersMap>[0]) {
+export default function DynamicDraggableMarkersMap(props: DraggableMarkersMapProps) {
   return <DraggableMarkersMap {...props} />;
 }
