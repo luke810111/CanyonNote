@@ -15,6 +15,7 @@ import TripList from "@/components/explorer/TripList";
 import ElevationPanel from "@/components/explorer/ElevationPanel";
 import CanyonNoteLogo from "@/components/brand/CanyonNoteLogo";
 import { logoutAction } from "@/lib/auth/actions";
+import { APP_VERSION } from "@/lib/app-version";
 
 const ExplorerMap = dynamic(() => import("@/components/explorer/ExplorerMap"), {
   ssr: false,
@@ -192,7 +193,6 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
                     <form action={logoutAction}>
                       <button
                         type="submit"
-                        onClick={() => setUserMenuOpen(false)}
                         className="w-full text-left px-4 py-2 text-sm text-[#9DB69A] hover:text-white"
                       >
                         登出
@@ -305,7 +305,6 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
                   <form action={logoutAction}>
                     <button
                       type="submit"
-                      onClick={() => setUserMenuOpen(false)}
                       className="w-full text-left px-4 py-2 text-sm text-[#9DB69A] hover:text-white"
                     >
                       登出
@@ -357,7 +356,7 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
               台灣溪降路線資料庫，整理社群的 GPX 軌跡與探訪紀錄，方便快速查看路線、海拔與歷次探訪資訊。
             </p>
             <div className="mt-2 flex flex-col gap-1 text-[11px] text-[#9DB69A] sm:text-xs">
-              <p>⚠️ 目前為早期版本（V1.2.1.5），資料由社群整理，僅供參考。</p>
+              <p>⚠️ 目前為早期版本（{APP_VERSION}），資料由社群整理，僅供參考。</p>
               <p>
                 意見回饋：{" "}
                 <a

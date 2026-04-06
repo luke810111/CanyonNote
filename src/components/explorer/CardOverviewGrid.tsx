@@ -31,6 +31,8 @@ export default function CardOverviewGrid({ routes, searchQuery, onClearSearch }:
       {routes.map((route) => {
         const trip = route.default_trip;
         const rating = trip?.rating ?? null;
+        const vRating = trip?.v_rating ?? null;
+        const aRating = trip?.a_rating ?? null;
         const tRating = trip?.t_rating ?? null;
         const distance = trip?.distance_km ?? null;
         const totalDrop =
@@ -40,6 +42,13 @@ export default function CardOverviewGrid({ routes, searchQuery, onClearSearch }:
           trip?.min_elevation !== undefined
             ? Math.round(trip.max_elevation - trip.min_elevation)
             : null;
+
+        const difficultyParts = [
+          vRating !== null ? `V${vRating}` : null,
+          aRating !== null ? `A${aRating}` : null,
+          tRating !== null ? tRating : null,
+        ].filter(Boolean);
+        const difficultyBadge = difficultyParts.length > 0 ? difficultyParts.join(" ") : null;
 
         return (
           <Link
@@ -54,17 +63,21 @@ export default function CardOverviewGrid({ routes, searchQuery, onClearSearch }:
 
             {/* Content */}
             <div className="space-y-3 px-4 py-4">
-              <h2 className="line-clamp-2 text-base font-semibold text-[#1F331F] transition-colors group-hover:text-[#2A5228]">
-                {route.name}
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="line-clamp-2 text-base font-semibold text-[#1F331F] transition-colors group-hover:text-[#2A5228]">
+                  {route.name}
+                </h2>
+                {difficultyBadge && (
+                  <span className="shrink-0 rounded-full border border-[#3E4E3D] px-2 py-0.5 text-xs font-medium text-[#3E4E3D]">
+                    {difficultyBadge}
+                  </span>
+                )}
+              </div>
 
               {/* Stats row */}
               <div className="flex gap-4 text-sm text-[#3E4E3D]">
                 <span title="推薦指數">
                   ⭐ {rating !== null ? `${rating}/5` : "—"}
-                </span>
-                <span title="技術難度">
-                  🪢 {tRating !== null ? tRating : "—"}
                 </span>
                 <span title="總落差">
                   ↕ {totalDrop !== null ? `${totalDrop} m` : "—"}
