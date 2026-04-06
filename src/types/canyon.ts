@@ -38,7 +38,7 @@ export interface CanyonWithLatestTrip {
 }
 
 export interface CanyonDetail extends Canyon {
-    trip_reports: TripReportWithProfile[];
+    trip_reports: TripReport[];
     canyon_waypoints: CanyonWaypoint[];
     summary_facts: CanyonSummaryFacts;
 }

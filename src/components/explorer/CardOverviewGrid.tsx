@@ -31,6 +31,7 @@ export default function CardOverviewGrid({ routes, searchQuery, onClearSearch }:
       {routes.map((route) => {
         const trip = route.default_trip;
         const rating = trip?.rating ?? null;
+        const tRating = trip?.t_rating ?? null;
         const distance = trip?.distance_km ?? null;
         const totalDrop =
           trip?.max_elevation !== null &&
@@ -61,6 +62,9 @@ export default function CardOverviewGrid({ routes, searchQuery, onClearSearch }:
               <div className="flex gap-4 text-sm text-[#3E4E3D]">
                 <span title="推薦指數">
                   ⭐ {rating !== null ? `${rating}/5` : "—"}
+                </span>
+                <span title="技術難度">
+                  🪢 {tRating !== null ? tRating : "—"}
                 </span>
                 <span title="總落差">
                   ↕ {totalDrop !== null ? `${totalDrop} m` : "—"}

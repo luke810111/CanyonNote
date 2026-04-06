@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import type { TripReport, TripReportWithProfile } from "@/types/canyon";
+import type { TripReport } from "@/types/canyon";
 
 const WATER_LABELS: Record<string, string> = {
   dry: "乾旱",
@@ -21,9 +21,10 @@ const WATER_COLORS: Record<string, string> = {
 };
 
 interface TripReportListProps {
-  trips: TripReportWithProfile[];
+  trips: TripReport[];
   selectedTripId?: string;
   onSelect?: (tripId: string) => void;
+  creatorNames?: Record<string, string | null>;
 }
 
 function formatKm(km: number | null): string {
@@ -77,7 +78,7 @@ function StatItem({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function TripReportList({ trips, selectedTripId, onSelect }: TripReportListProps) {
+export default function TripReportList({ trips, selectedTripId, onSelect, creatorNames }: TripReportListProps) {
   const [openTripId, setOpenTripId] = useState<string | null>(trips[0]?.id ?? null);
 
   if (trips.length === 0) return null;
@@ -108,9 +109,11 @@ export default function TripReportList({ trips, selectedTripId, onSelect }: Trip
                     <span className="truncate text-base font-semibold text-[#1F331F]">{gpxName}</span>
                     <span className="text-xs text-[#678264]">
                       {getTripDateLabel(trip)}
-                      {trip.profiles?.display_name && (
-                        <> · {trip.profiles.display_name}</>
-                      )}
+                      {(() => {
+                        const name = creatorNames?.[trip.created_by ?? ""] || null;
+                        const display = name ?? "匿名";
+                        return <> · {display}</>;
+                      })()}
                     </span>
                   </div>
 

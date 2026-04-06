@@ -34,7 +34,7 @@ interface ExplorerPageProps {
   } | null;
 }
 
-export default function ExplorerPage({ routes, memberCount, authUser }: ExplorerPageProps) {
+export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredRoutes, setFilteredRoutes] = useState<ExplorerRoute[]>(routes);
   const [viewMode, setViewMode] = useState<"cards" | "map">("cards");
@@ -166,11 +166,10 @@ export default function ExplorerPage({ routes, memberCount, authUser }: Explorer
             onChange={setSearchQuery}
             onSearch={setSearchQuery}
           />
-          <div className="hidden shrink-0 flex-col text-xs text-[#9DB69A] sm:flex">
-            <span>{filteredRoutes.length} 條路線</span>
-            <span>{memberCount} 位會員</span>
-          </div>
-          <div className="ml-auto relative flex items-center">
+          <span className="hidden shrink-0 text-xs text-[#9DB69A] sm:block">
+            {filteredRoutes.length} 條路線
+          </span>
+          <div className="ml-auto flex items-center" style={{ position: "relative", zIndex: 3000 }}>
             {authUser ? (
               <>
                 <button
@@ -182,7 +181,7 @@ export default function ExplorerPage({ routes, memberCount, authUser }: Explorer
                 </button>
 
                 {userMenuOpen && (
-                  <div className="absolute right-0 top-full mt-1 z-[2000] min-w-[120px] rounded-lg border border-[#2A3A2A] bg-[#162417] shadow-lg py-1">
+                  <div className="absolute right-0 top-full mt-1 z-[3000] min-w-[120px] rounded-lg border border-[#2A3A2A] bg-[#162417] shadow-lg py-1">
                     <Link
                       href="/contribute"
                       onClick={() => setUserMenuOpen(false)}
@@ -280,11 +279,10 @@ export default function ExplorerPage({ routes, memberCount, authUser }: Explorer
           onChange={setSearchQuery}
           onSearch={setSearchQuery}
         />
-        <div className="hidden shrink-0 flex-col text-xs text-[#9DB69A] sm:flex">
-          <span>{filteredRoutes.length} 條路線</span>
-          <span>{memberCount} 位會員</span>
-        </div>
-        <div className="ml-auto relative flex items-center">
+        <span className="hidden shrink-0 text-xs text-[#9DB69A] sm:block">
+          {filteredRoutes.length} 條路線
+        </span>
+        <div className="ml-auto flex items-center" style={{ position: "relative", zIndex: 3000 }}>
           {authUser ? (
             <>
               <button
@@ -296,7 +294,7 @@ export default function ExplorerPage({ routes, memberCount, authUser }: Explorer
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 top-full mt-1 z-[2000] min-w-[120px] rounded-lg border border-[#2A3A2A] bg-[#162417] shadow-lg py-1">
+                <div className="absolute right-0 top-full mt-1 z-[3000] min-w-[120px] rounded-lg border border-[#2A3A2A] bg-[#162417] shadow-lg py-1">
                   <Link
                     href="/contribute"
                     onClick={() => setUserMenuOpen(false)}

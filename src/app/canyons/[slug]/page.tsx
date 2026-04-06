@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import CanyonDetailClient from "@/components/canyon/CanyonDetailClient";
-import { getCanyonBySlug } from "@/lib/data/canyons";
+import { getCanyonBySlug, getProfileDisplayNames } from "@/lib/data/canyons";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -53,6 +53,20 @@ export default async function CanyonDetailPage({ params }: PageProps) {
     (a, b) => new Date(b.trip_date).getTime() - new Date(a.trip_date).getTime(),
   );
 
+  // Collect unique creator IDs and fetch display names
+  const creatorIds = [
+    ...new Set(
+      canyon.trip_reports
+        .map((t) => t.created_by)
+        .filter((id): id is string => id !== null)
+    ),
+  ];
+  const creatorNamesMap = await getProfileDisplayNames(creatorIds);
+  const creatorNames: Record<string, string | null> = {};
+  for (const [id, name] of creatorNamesMap) {
+    creatorNames[id] = name;
+  }
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#F6F4EE] text-[#1D2B1D]">
       <header className="border-b border-[#2A3A2A] bg-[#162417] px-6 py-4 text-[#F2F7EF]">
@@ -70,6 +84,7 @@ export default async function CanyonDetailPage({ params }: PageProps) {
       <main className="mx-auto w-full max-w-6xl px-0 pb-10 md:px-6">
         <CanyonDetailClient
           trips={trips}
+          creatorNames={creatorNames}
           waypoints={canyon.canyon_waypoints.map((w) => ({
             id: w.id,
             lat: w.lat,

@@ -190,10 +190,7 @@ export async function getCanyonBySlug(slug: string): Promise<CanyonDetail | null
     .select(`
       *,
       trip_reports (
-        *,
-        profiles:created_by (
-          display_name
-        )
+        *
       ),
       canyon_waypoints (
         *
@@ -210,4 +207,25 @@ export async function getCanyonBySlug(slug: string): Promise<CanyonDetail | null
   const detail = data as unknown as CanyonDetail;
   const summary_facts = computeSummaryFacts(detail.trip_reports ?? []);
   return { ...detail, summary_facts };
+}
+
+/**
+ * Fetch display names for a list of user IDs.
+ * Returns a map of userId -> displayName (or null if not found).
+ */
+export async function getProfileDisplayNames(
+  userIds: string[]
+): Promise<Map<string, string | null>> {
+  if (userIds.length === 0) return new Map();
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase
+    .from("profiles")
+    .select("id, display_name")
+    .in("id", userIds);
+  const rows = (data ?? []) as unknown as { id: string; display_name: string | null }[];
+  const map = new Map<string, string | null>();
+  for (const row of rows) {
+    map.set(row.id, row.display_name ?? null);
+  }
+  return map;
 }
