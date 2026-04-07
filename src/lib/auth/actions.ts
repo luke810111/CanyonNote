@@ -88,3 +88,79 @@ export async function logoutAction() {
   await supabase.auth.signOut();
   redirect("/");
 }
+
+export async function sendMagicLinkAction(
+  _previousState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const email = String(formData.get("email") ?? "").trim();
+
+  if (!email) {
+    return { error: "請輸入 Email。" };
+  }
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const emailRedirectTo = `${siteUrl}/auth/callback`;
+
+  const supabase = await createSupabaseActionClient();
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      emailRedirectTo,
+      shouldCreateUser: true,
+    },
+  });
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  redirect("/auth/check-email");
+}
+
+export async function updateDisplayNameAction(
+  _previousState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const displayName = String(formData.get("display_name") ?? "").trim();
+
+  if (!displayName || displayName.length === 0) {
+    return { error: "請輸入顯示名稱。" };
+  }
+
+  if (displayName.length > 50) {
+    return { error: "顯示名稱不得超過 50 個字。" };
+  }
+
+  const supabase = await createSupabaseActionClient();
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    redirect("/auth/login");
+  }
+
+  // Update user_metadata (for navbar display)
+  const { error: metaError } = await supabase.auth.updateUser({
+    data: { display_name: displayName },
+  });
+
+  if (metaError) {
+    return { error: metaError.message };
+  }
+
+  // Update profiles table (for data queries)
+  const { error: profileError } = await supabase
+    .from("profiles")
+    .update({ display_name: displayName })
+    .eq("id", user.id);
+
+  if (profileError) {
+    return { error: profileError.message };
+  }
+
+  redirect("/");
+}
