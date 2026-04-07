@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useCallback } from "react";
-import { MapContainer, Polyline, TileLayer, Marker } from "react-leaflet";
+import { useMemo, useCallback, useEffect, useRef } from "react";
+import { MapContainer, Polyline, TileLayer, Marker, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { findNearestPoint } from "@/lib/utils/snap-to-track";
@@ -20,6 +20,17 @@ export interface DraggableMarkersMapProps {
   onPositionChange?: (entry: Position, exit: Position, parking?: Position | null) => void;
   onParkingPositionChange?: (position: Position) => void;
   className?: string;
+}
+
+interface FocusOnTrackControlProps {
+  trackBounds: L.LatLngBounds | null;
+  onFocus: (map: L.Map) => void;
+}
+
+interface TrackAutoFitProps {
+  trackBounds: L.LatLngBounds | null;
+  trackSignature: string;
+  onFocus: (map: L.Map) => void;
 }
 
 // Fix Leaflet default icon issue
@@ -97,6 +108,21 @@ export default function DraggableMarkersMap({
 
   const center = track[0] ?? [24.0, 121.0];
 
+  const trackBounds = useMemo(() => {
+    if (track.length === 0) return null;
+    return L.latLngBounds(track);
+  }, [track]);
+
+  const trackSignature = useMemo(() => {
+    if (!trackBounds || !trackBounds.isValid() || track.length === 0) {
+      return "";
+    }
+
+    const start = track[0];
+    const end = track[track.length - 1];
+    return `${track.length}|${trackBounds.toBBoxString()}|${start[0]},${start[1]}|${end[0]},${end[1]}`;
+  }, [track, trackBounds]);
+
   const bounds = useMemo(() => {
     if (track.length === 0) return undefined;
     const lats: number[] = track.map(([lat]) => lat);
@@ -113,6 +139,23 @@ export default function DraggableMarkersMap({
       [Math.max(...lats), Math.max(...lngs)],
     ] as [[number, number], [number, number]];
   }, [track, parkingPosition]);
+
+  const focusOnTrack = useCallback(
+    (map: L.Map) => {
+      if (!trackBounds || !trackBounds.isValid()) return;
+
+      const southWest = trackBounds.getSouthWest();
+      const northEast = trackBounds.getNorthEast();
+
+      if (southWest.equals(northEast)) {
+        map.setView(southWest, Math.max(map.getZoom(), 15));
+        return;
+      }
+
+      map.fitBounds(trackBounds, { padding: [20, 20], maxZoom: 17 });
+    },
+    [trackBounds],
+  );
 
   const handleDragEnd = useCallback(
     (markerType: "entry" | "exit" | "parking") =>
@@ -166,6 +209,8 @@ export default function DraggableMarkersMap({
       boundsOptions={{ padding: [20, 20] }}
     >
       <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      <TrackAutoFit trackBounds={trackBounds} trackSignature={trackSignature} onFocus={focusOnTrack} />
+      <FocusOnTrackControl trackBounds={trackBounds} onFocus={focusOnTrack} />
       <Polyline
         positions={track}
         pathOptions={{ color: "#FF6B35", weight: 3, opacity: 0.85 }}
@@ -197,5 +242,75 @@ export default function DraggableMarkersMap({
         />
       )}
     </MapContainer>
+  );
+}
+
+function TrackAutoFit({ trackBounds, trackSignature, onFocus }: TrackAutoFitProps) {
+  const map = useMap();
+  const previousSignatureRef = useRef<string>("");
+
+  useEffect(() => {
+    if (!trackBounds || !trackSignature) {
+      previousSignatureRef.current = trackSignature;
+      return;
+    }
+
+    if (previousSignatureRef.current !== trackSignature) {
+      onFocus(map);
+      previousSignatureRef.current = trackSignature;
+    }
+  }, [map, onFocus, trackBounds, trackSignature]);
+
+  return null;
+}
+
+function FocusOnTrackControl({ trackBounds, onFocus }: FocusOnTrackControlProps) {
+  const map = useMap();
+  const controlRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const controlElement = controlRef.current;
+
+    if (!controlElement) {
+      return;
+    }
+
+    L.DomEvent.disableClickPropagation(controlElement);
+    L.DomEvent.disableScrollPropagation(controlElement);
+
+    const pointerEvents = ["pointerdown", "touchstart", "touchmove", "touchend"] as const;
+
+    pointerEvents.forEach((eventName) => {
+      L.DomEvent.on(controlElement, eventName, L.DomEvent.stopPropagation);
+    });
+
+    return () => {
+      pointerEvents.forEach((eventName) => {
+        L.DomEvent.off(controlElement, eventName, L.DomEvent.stopPropagation);
+      });
+    };
+  }, []);
+
+  if (!trackBounds) {
+    return null;
+  }
+
+  return (
+    <div
+      ref={controlRef}
+      className="leaflet-top leaflet-right"
+    >
+      <div className="leaflet-control leaflet-bar shadow-md">
+        <button
+          type="button"
+          aria-label="回到 GPX 軌跡"
+          title="回到 GPX 軌跡"
+          onClick={() => onFocus(map)}
+          className="min-w-[92px] bg-white px-3 py-2 text-xs font-medium text-[#1F331F] transition hover:bg-[#F6F4EE]"
+        >
+          回到軌跡
+        </button>
+      </div>
+    </div>
   );
 }
