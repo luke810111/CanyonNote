@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState, type ChangeEvent } from "react";
+import { useActionState, useState, type ChangeEvent } from "react";
 import { useFormStatus } from "react-dom";
 import DynamicDraggableMarkersMap from "@/components/map/DynamicDraggableMarkersMap";
 import { submitTripReportAction, updateTripReportAction } from "@/lib/contributions/actions";
@@ -44,30 +44,6 @@ function formatMinutes(val: string): string {
   const h = Math.floor(n / 60);
   const m = n % 60;
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
-}
-
-/** Parse simplified_track from gpx_data JSON string */
-function parseSimplifiedTrack(gpxData: string): [number, number][] {
-  try {
-    const data = JSON.parse(gpxData);
-    if (Array.isArray(data) && data.length > 0) {
-      const first = data[0];
-      if (Array.isArray(first)) return data as [number, number][];
-      if (typeof first === "object" && first !== null && "lat" in first && "lng" in first) {
-        return data.map((p: { lat: number; lng: number }) => [p.lat, p.lng] as [number, number]);
-      }
-    }
-    return [];
-  } catch {
-    return [];
-  }
-}
-
-/** Parse gpx_data to TrackPoint[] for draggable map */
-function parseGpxToTrackPoints(gpxData: string | null): TrackPoint[] {
-  if (!gpxData) return [];
-  const track = parseSimplifiedTrack(gpxData);
-  return track.map(([lat, lng]) => ({ lat, lng, ele: 0, time: null }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -282,11 +258,6 @@ export default function ContributeForm({
   const [longestRappelM, setLongestRappelM] = useState<string>(
     initialData?.longest_rappel_m?.toString() ?? ""
   );
-
-  const previewTrack = useMemo<[number, number][]>(() => {
-    if (!preview) return [];
-    return preview.simplifiedTrack.map((point) => [point.lat, point.lng]);
-  }, [preview]);
 
   /* ---- GPX parse ---- */
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
