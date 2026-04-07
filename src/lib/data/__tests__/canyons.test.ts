@@ -199,4 +199,54 @@ describe("canyons data layer", () => {
       expect(result?.slug).toBe("test-canyon");
     });
   });
+
+  describe("getCanyonBySlug cache() wrapper", () => {
+    it("deduplicates identical slug lookups", async () => {
+      vi.resetModules();
+
+      const cacheSpy = vi.fn((fn: (...args: unknown[]) => unknown) => {
+        const memo = new Map<string, unknown>();
+
+        return (...args: unknown[]) => {
+          const key = JSON.stringify(args);
+          if (!memo.has(key)) {
+            memo.set(key, fn(...args));
+          }
+          return memo.get(key);
+        };
+      });
+
+      const mockQueryFn = vi.fn().mockResolvedValue({
+        data: {
+          ...mockCanyonRow,
+          canyon_waypoints: [],
+        },
+        error: null,
+      });
+
+      const mockSupabase = {
+        from: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          single: mockQueryFn,
+        }),
+      };
+
+      vi.doMock("react", () => ({
+        cache: cacheSpy,
+      }));
+
+      vi.doMock("@/lib/supabase/server", () => ({
+        createSupabaseServer: vi.fn().mockResolvedValue(mockSupabase),
+      }));
+
+      const { getCanyonBySlug: getCachedCanyonBySlug } = await import("../canyons");
+
+      await getCachedCanyonBySlug("test-canyon");
+      await getCachedCanyonBySlug("test-canyon");
+
+      expect(cacheSpy).toHaveBeenCalledTimes(1);
+      expect(mockQueryFn).toHaveBeenCalledTimes(1);
+    });
+  });
 });

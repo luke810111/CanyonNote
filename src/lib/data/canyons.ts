@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import type { Canyon, CanyonWithLatestTrip, CanyonDetail, CanyonSummaryFacts, TripReport } from "@/types/canyon";
 import type { Json } from "@/types/database.types";
@@ -182,7 +183,7 @@ export async function getCanyons(): Promise<CanyonWithLatestTrip[]> {
   });
 }
 
-export async function getCanyonBySlug(slug: string): Promise<CanyonDetail | null> {
+export const getCanyonBySlug = cache(async (slug: string): Promise<CanyonDetail | null> => {
   const supabase = await createSupabaseServer();
 
   const { data, error } = await supabase
@@ -207,7 +208,7 @@ export async function getCanyonBySlug(slug: string): Promise<CanyonDetail | null
   const detail = data as unknown as CanyonDetail;
   const summary_facts = computeSummaryFacts(detail.trip_reports ?? []);
   return { ...detail, summary_facts };
-}
+});
 
 /**
  * Fetch display names for a list of user IDs.
