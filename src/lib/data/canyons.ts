@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import type { Canyon, CanyonWithLatestTrip, CanyonDetail, CanyonSummaryFacts, TripReport } from "@/types/canyon";
 import type { Json } from "@/types/database.types";
@@ -183,50 +184,58 @@ export async function getCanyons(): Promise<CanyonWithLatestTrip[]> {
   });
 }
 
-export const getCanyonBySlug = cache(async (slug: string): Promise<CanyonDetail | null> => {
-  const supabase = await createSupabaseServer();
+const getCanyonBySlugCached = unstable_cache(
+  async (slug: string): Promise<CanyonDetail | null> => {
+    const supabase = await createSupabaseServer();
 
-  const { data, error } = await supabase
-    .from("canyons")
-    .select(`
-      *,
-      trip_reports (
-        *
-      ),
-      canyon_waypoints (
-        *
-      )
-    `)
-    .eq("slug", slug)
-    .single();
+    const { data, error } = await supabase
+      .from("canyons")
+      .select(`
+        *,
+        trip_reports (
+          *
+        ),
+        canyon_waypoints (
+          *
+        )
+      `)
+      .eq("slug", slug)
+      .single();
 
-  if (error) {
-    if (error.code === "PGRST116") return null; // not found
-    throw error;
-  }
+    if (error) {
+      if (error.code === "PGRST116") return null; // not found
+      throw error;
+    }
 
-  const detail = data as unknown as CanyonDetail;
-  const summary_facts = computeSummaryFacts(detail.trip_reports ?? []);
-  return { ...detail, summary_facts };
-});
+    const detail = data as unknown as CanyonDetail;
+    const summary_facts = computeSummaryFacts(detail.trip_reports ?? []);
+    return { ...detail, summary_facts };
+  },
+  ["canyon-by-slug"],
+  { revalidate: 60, tags: ["canyon"] }
+);
+
+export const getCanyonBySlug = cache(getCanyonBySlugCached);
 
 /**
  * Fetch display names for a list of user IDs.
- * Returns a map of userId -> displayName (or null if not found).
+ * Returns a record of userId -> displayName (or null if not found).
  */
-export async function getProfileDisplayNames(
-  userIds: string[]
-): Promise<Map<string, string | null>> {
-  if (userIds.length === 0) return new Map();
-  const supabase = await createSupabaseServer();
-  const { data } = await supabase
-    .from("profiles")
-    .select("id, display_name")
-    .in("id", userIds);
-  const rows = (data ?? []) as unknown as { id: string; display_name: string | null }[];
-  const map = new Map<string, string | null>();
-  for (const row of rows) {
-    map.set(row.id, row.display_name ?? null);
-  }
-  return map;
-}
+export const getProfileDisplayNames = unstable_cache(
+  async (userIds: string[]): Promise<Record<string, string | null>> => {
+    if (userIds.length === 0) return {};
+    const supabase = await createSupabaseServer();
+    const { data } = await supabase
+      .from("profiles")
+      .select("id, display_name")
+      .in("id", userIds);
+    const rows = (data ?? []) as unknown as { id: string; display_name: string | null }[];
+    const result: Record<string, string | null> = {};
+    for (const row of rows) {
+      result[row.id] = row.display_name ?? null;
+    }
+    return result;
+  },
+  ["profile-display-names"],
+  { revalidate: 60, tags: ["profiles"] }
+);

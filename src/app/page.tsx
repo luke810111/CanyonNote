@@ -1,14 +1,19 @@
+import { unstable_cache } from "next/cache";
 import { getExplorerRoutes } from "@/lib/data/explorer";
 import ExplorerPage from "@/components/explorer/ExplorerPage";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
-async function getMemberCount(): Promise<number> {
-  const supabase = await createSupabaseServer();
-  const { count } = await supabase
-    .from("profiles")
-    .select("id", { count: "exact", head: true });
-  return count ?? 0;
-}
+const getMemberCount = unstable_cache(
+  async (): Promise<number> => {
+    const supabase = await createSupabaseServer();
+    const { count } = await supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true });
+    return count ?? 0;
+  },
+  ["member-count"],
+  { revalidate: 60, tags: ["member-count"] }
+);
 
 export default async function Home() {
   const supabase = await createSupabaseServer();

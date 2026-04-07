@@ -61,11 +61,7 @@ export default async function CanyonDetailPage({ params }: PageProps) {
         .filter((id): id is string => id !== null)
     ),
   ];
-  const creatorNamesMap = await getProfileDisplayNames(creatorIds);
-  const creatorNames: Record<string, string | null> = {};
-  for (const [id, name] of creatorNamesMap) {
-    creatorNames[id] = name;
-  }
+  const creatorNames = await getProfileDisplayNames(creatorIds);
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#F6F4EE] text-[#1D2B1D]">

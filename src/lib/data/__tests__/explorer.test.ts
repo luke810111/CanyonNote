@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/cache", () => ({
+  unstable_cache: vi.fn((fn: (...args: unknown[]) => unknown) => fn),
+}));
+
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServer: vi.fn(),
 }));

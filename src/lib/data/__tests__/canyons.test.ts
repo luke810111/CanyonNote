@@ -3,12 +3,16 @@ import type { CanyonWithLatestTrip } from "@/types/canyon";
 
 // Must mock BEFORE importing canyons.ts — vi.mock is hoisted automatically.
 // This prevents next/headers from being imported in server.ts.
+vi.mock("next/cache", () => ({
+  unstable_cache: vi.fn((fn: (...args: unknown[]) => unknown) => fn),
+}));
+
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServer: vi.fn(),
 }));
 
 import { createSupabaseServer } from "@/lib/supabase/server";
-import { getCanyons, getCanyonBySlug } from "@/lib/data/canyons";
+import { getCanyons, getCanyonBySlug, getProfileDisplayNames } from "@/lib/data/canyons";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -201,7 +205,7 @@ describe("canyons data layer", () => {
   });
 
   describe("getCanyonBySlug cache() wrapper", () => {
-    it("deduplicates identical slug lookups", async () => {
+    it("deduplicates identical slug lookups via layered caching", async () => {
       vi.resetModules();
 
       const cacheSpy = vi.fn((fn: (...args: unknown[]) => unknown) => {
@@ -236,6 +240,10 @@ describe("canyons data layer", () => {
         cache: cacheSpy,
       }));
 
+      vi.doMock("next/cache", () => ({
+        unstable_cache: vi.fn((fn: (...args: unknown[]) => unknown) => fn),
+      }));
+
       vi.doMock("@/lib/supabase/server", () => ({
         createSupabaseServer: vi.fn().mockResolvedValue(mockSupabase),
       }));
@@ -245,8 +253,41 @@ describe("canyons data layer", () => {
       await getCachedCanyonBySlug("test-canyon");
       await getCachedCanyonBySlug("test-canyon");
 
+      // React.cache wraps the unstable_cache result — called once at module init
       expect(cacheSpy).toHaveBeenCalledTimes(1);
+      // Only one DB call because React.cache deduplicates
       expect(mockQueryFn).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // getProfileDisplayNames()
+  // -------------------------------------------------------------------------
+
+  describe("getProfileDisplayNames()", () => {
+    it("returns empty record for empty userIds", async () => {
+      const result = await getProfileDisplayNames([]);
+      expect(result).toEqual({});
+    });
+
+    it("returns Record<string, string | null> for given userIds", async () => {
+      const mockProfiles = [
+        { id: "user-1", display_name: "Alice" },
+        { id: "user-2", display_name: null },
+      ];
+
+      const mockSupabase = {
+        from: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnThis(),
+          in: vi.fn().mockResolvedValue({ data: mockProfiles, error: null }),
+        }),
+      };
+
+      vi.mocked(createSupabaseServer).mockResolvedValue(mockSupabase as never);
+
+      const result = await getProfileDisplayNames(["user-1", "user-2"]);
+
+      expect(result).toEqual({ "user-1": "Alice", "user-2": null });
     });
   });
 });

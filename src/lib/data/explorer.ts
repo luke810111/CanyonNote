@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import type { ExplorerRoute, ExplorerTripReport } from "@/types/canyon";
 
@@ -78,7 +79,8 @@ function normalizeTrack(raw: unknown): [number, number][] | null {
  * default_trip = trip_reports[0] (highest like_count).
  * Only canyons with trip_reports are returned (no track = hidden).
  */
-export async function getExplorerRoutes(): Promise<ExplorerRoute[]> {
+export const getExplorerRoutes = unstable_cache(
+  async (): Promise<ExplorerRoute[]> => {
   const supabase = await createSupabaseServer();
 
   const { data, error } = await supabase
@@ -166,4 +168,7 @@ export async function getExplorerRoutes(): Promise<ExplorerRoute[]> {
       } satisfies ExplorerRoute;
     })
     .filter((r): r is ExplorerRoute => r !== null);
-}
+  },
+  ["explorer-routes"],
+  { revalidate: 60, tags: ["explorer-routes"] }
+);
