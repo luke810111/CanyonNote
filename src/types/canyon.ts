@@ -82,7 +82,7 @@ export interface ExplorerTripReport {
     like_count: number;
     creator_display_name: string | null;
     simplified_track: [number, number][] | null;
-    gpx_data: string | null;
+    gpx_data?: string | null;
     // Per-trip location overrides
     parking_lat: number | null;
     parking_lng: number | null;

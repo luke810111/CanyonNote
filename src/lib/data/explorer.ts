@@ -10,7 +10,6 @@ type RawExplorerTrip = {
   trip_date: string;
   like_count: number;
   simplified_track: unknown;
-  gpx_data: string | null;
   parking_lat: number | null;
   parking_lng: number | null;
   entry_lat: number | null;
@@ -88,7 +87,7 @@ export async function getExplorerRoutes(): Promise<ExplorerRoute[]> {
       id, slug, name, region, river_system, description,
       parking_lat, parking_lng, entry_lat, entry_lng, exit_lat, exit_lng,
       trip_reports (
-        id, trip_date, like_count, simplified_track, gpx_data,
+        id, trip_date, like_count, simplified_track,
         parking_lat, parking_lng, entry_lat, entry_lng, exit_lat, exit_lng,
         distance_km, duration_min, elevation_gain, elevation_loss,
         max_elevation, min_elevation, rating, v_rating, a_rating,

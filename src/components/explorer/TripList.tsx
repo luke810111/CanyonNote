@@ -59,7 +59,7 @@ function getTripDateLabel(trip: ExplorerTripReport): string {
   return days ? `${trip.trip_date} (${days}天)` : trip.trip_date;
 }
 
-function extractGpxName(gpxData: string | null): string | null {
+function extractGpxName(gpxData: string | null | undefined): string | null {
   if (!gpxData) return null;
   const match = gpxData.match(/<trk>[\s\S]*?<name>([^<]+)<\/name>/)
     ?? gpxData.match(/<name>([^<]+)<\/name>/);
