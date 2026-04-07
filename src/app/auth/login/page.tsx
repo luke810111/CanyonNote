@@ -22,10 +22,10 @@ export default function LoginPage() {
 
       <section className="mx-auto flex min-h-[calc(100vh-73px)] w-full max-w-6xl items-center justify-center px-6 py-12">
         <div className="w-full max-w-md rounded-[32px] border border-[#D7DDCF] bg-[#FBFAF6] p-8 shadow-[0_24px_80px_rgba(22,36,23,0.08)]">
-          <p className="text-sm font-medium tracking-[0.2em] text-[#587155] uppercase">Email Auth</p>
+          <p className="text-sm font-medium tracking-[0.2em] text-[#587155] uppercase">Magic Link</p>
           <h1 className="mt-3 text-3xl font-semibold text-[#162417]">登入 CanyonNote</h1>
           <p className="mt-3 text-sm leading-6 text-[#587155]">
-            用 Email 與密碼登入，繼續查看路線整理與個人使用狀態。
+            輸入 Email，我們會寄出一封登入連結，點擊後即可完成登入，不需密碼。
           </p>
 
           <div className="mt-8">
