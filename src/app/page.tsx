@@ -1,11 +1,11 @@
 import { unstable_cache } from "next/cache";
 import { getExplorerRoutes } from "@/lib/data/explorer";
 import ExplorerPage from "@/components/explorer/ExplorerPage";
-import { createSupabaseServer } from "@/lib/supabase/server";
+import { createSupabasePublic, createSupabaseServer } from "@/lib/supabase/server";
 
 const getMemberCount = unstable_cache(
   async (): Promise<number> => {
-    const supabase = await createSupabaseServer();
+    const supabase = createSupabasePublic();
     const { count } = await supabase
       .from("profiles")
       .select("id", { count: "exact", head: true });

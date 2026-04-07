@@ -5,10 +5,11 @@ vi.mock("next/cache", () => ({
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
+  createSupabasePublic: vi.fn(),
   createSupabaseServer: vi.fn(),
 }));
 
-import { createSupabaseServer } from "@/lib/supabase/server";
+import { createSupabasePublic, createSupabaseServer } from "@/lib/supabase/server";
 import { getExplorerRoutes } from "../explorer";
 
 describe("getExplorerRoutes", () => {
@@ -81,6 +82,7 @@ describe("getExplorerRoutes", () => {
     };
 
     vi.mocked(createSupabaseServer).mockResolvedValue(mockSupabase as never);
+    vi.mocked(createSupabasePublic).mockReturnValue(mockSupabase as never);
 
     const routes = await getExplorerRoutes();
 

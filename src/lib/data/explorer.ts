@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { createSupabaseServer } from "@/lib/supabase/server";
+import { createSupabasePublic } from "@/lib/supabase/server";
 import type { ExplorerRoute, ExplorerTripReport } from "@/types/canyon";
 
 // ---------------------------------------------------------------------------
@@ -81,7 +81,7 @@ function normalizeTrack(raw: unknown): [number, number][] | null {
  */
 export const getExplorerRoutes = unstable_cache(
   async (): Promise<ExplorerRoute[]> => {
-  const supabase = await createSupabaseServer();
+  const supabase = createSupabasePublic();
 
   const { data, error } = await supabase
     .from("canyons")

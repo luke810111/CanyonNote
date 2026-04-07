@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { createSupabaseServer } from "@/lib/supabase/server";
+import { createSupabasePublic, createSupabaseServer } from "@/lib/supabase/server";
 import type { Canyon, CanyonWithLatestTrip, CanyonDetail, CanyonSummaryFacts, TripReport } from "@/types/canyon";
 import type { Json } from "@/types/database.types";
 
@@ -186,7 +186,7 @@ export async function getCanyons(): Promise<CanyonWithLatestTrip[]> {
 
 const getCanyonBySlugCached = unstable_cache(
   async (slug: string): Promise<CanyonDetail | null> => {
-    const supabase = await createSupabaseServer();
+    const supabase = createSupabasePublic();
 
     const { data, error } = await supabase
       .from("canyons")
@@ -224,7 +224,7 @@ export const getCanyonBySlug = cache(getCanyonBySlugCached);
 export const getProfileDisplayNames = unstable_cache(
   async (userIds: string[]): Promise<Record<string, string | null>> => {
     if (userIds.length === 0) return {};
-    const supabase = await createSupabaseServer();
+    const supabase = createSupabasePublic();
     const { data } = await supabase
       .from("profiles")
       .select("id, display_name")

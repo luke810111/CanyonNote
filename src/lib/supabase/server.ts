@@ -1,4 +1,5 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import type { Database } from "@/types/database.types";
 
@@ -23,5 +24,17 @@ export async function createSupabaseServer() {
         },
       },
     }
+  );
+}
+
+/**
+ * Creates a Supabase client without cookie-based auth.
+ * Use this ONLY inside unstable_cache() where cookies() is forbidden.
+ * This client uses the anon key and is suitable for public read-only queries.
+ */
+export function createSupabasePublic() {
+  return createClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
 }

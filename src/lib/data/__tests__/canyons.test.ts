@@ -8,10 +8,11 @@ vi.mock("next/cache", () => ({
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
+  createSupabasePublic: vi.fn(),
   createSupabaseServer: vi.fn(),
 }));
 
-import { createSupabaseServer } from "@/lib/supabase/server";
+import { createSupabasePublic, createSupabaseServer } from "@/lib/supabase/server";
 import { getCanyons, getCanyonBySlug, getProfileDisplayNames } from "@/lib/data/canyons";
 
 // ---------------------------------------------------------------------------
@@ -86,6 +87,7 @@ describe("canyons data layer", () => {
     };
 
     vi.mocked(createSupabaseServer).mockResolvedValue(mockSupabase as never);
+    vi.mocked(createSupabasePublic).mockReturnValue(mockSupabase as never);
   });
 
   // -------------------------------------------------------------------------
@@ -245,6 +247,7 @@ describe("canyons data layer", () => {
       }));
 
       vi.doMock("@/lib/supabase/server", () => ({
+        createSupabasePublic: vi.fn().mockReturnValue(mockSupabase),
         createSupabaseServer: vi.fn().mockResolvedValue(mockSupabase),
       }));
 
@@ -284,6 +287,7 @@ describe("canyons data layer", () => {
       };
 
       vi.mocked(createSupabaseServer).mockResolvedValue(mockSupabase as never);
+      vi.mocked(createSupabasePublic).mockReturnValue(mockSupabase as never);
 
       const result = await getProfileDisplayNames(["user-1", "user-2"]);
 
