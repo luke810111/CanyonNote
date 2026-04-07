@@ -36,6 +36,12 @@ const T_RATINGS = [
 /*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
 
+/** Extract the <name> tag from raw GPX XML string */
+function extractGpxName(gpxData: string): string | null {
+  const match = gpxData.match(/<name>([^<]+)<\/name>/);
+  return match?.[1]?.trim() ?? null;
+}
+
 /** Format minutes: >=60 → "Xh Ym", else "Xm" */
 function formatMinutes(val: string): string {
   const n = parseInt(val, 10);
@@ -217,7 +223,9 @@ export default function ContributeForm({
       ? { lat: initialData.parking_lat, lng: initialData.parking_lng }
       : null
   );
-  const [showParkingMarker, setShowParkingMarker] = useState(false);
+  const [showParkingMarker, setShowParkingMarker] = useState(
+    Boolean(initialData?.parking_lat && initialData?.parking_lng)
+  );
 
   // GPX state
   const [gpxText, setGpxText] = useState("");
@@ -482,7 +490,7 @@ export default function ContributeForm({
                 <span>📄</span>
                 {initialData.gpx_data ? (
                   <span>
-                    <span className="font-medium">GPX 軌跡</span>
+                    <span className="font-medium">{extractGpxName(initialData.gpx_data) ?? "GPX 軌跡"}</span>
                     {initialData.distance_km
                       ? <span className="ml-2 text-xs text-[#9DB69A]">· {Number(initialData.distance_km).toFixed(1)} km · 已上傳</span>
                       : <span className="ml-2 text-xs text-[#9DB69A]">· 已上傳</span>}
@@ -677,18 +685,6 @@ export default function ContributeForm({
             </div>
           </div>
 
-          {/* ---------- 溪谷路線 (after parking, both modes) ---------- */}
-          {mode === "edit" ? (
-            <CanyonSelector
-              canyons={canyons}
-              editMode={true}
-              initialCanyonId={initialData?.canyon_id}
-              initialCanyonName={initialData?.canyon_name}
-            />
-          ) : (
-            <CanyonSelector canyons={canyons} editMode={false} />
-          )}
-
           {/* ---------- 路線統計 ---------- */}
           <div className="space-y-2">
             <p className="text-sm font-semibold text-[#1F331F]">路線統計</p>
@@ -767,36 +763,6 @@ export default function ContributeForm({
             <label className="text-sm font-medium text-[#1F331F]">推薦指數</label>
             <StarRating value={rating} onChange={setRating} />
             <input name="rating" type="hidden" value={rating > 0 ? rating.toString() : ""} />
-          </div>
-
-          {/* ---------- 接駁資訊 ---------- */}
-          <div className="space-y-2">
-            <label htmlFor="shuttle_info" className="text-sm font-medium text-[#1F331F]">
-              接駁資訊
-            </label>
-            <textarea
-              id="shuttle_info"
-              name="shuttle_info"
-              rows={2}
-              defaultValue={initialData?.shuttle_info ?? ""}
-              placeholder="接駁方式說明（留空表示無接駁）"
-              className={inputCls}
-            />
-          </div>
-
-          {/* ---------- 備註 ---------- */}
-          <div className="space-y-2">
-            <label htmlFor="notes" className="text-sm font-medium text-[#1F331F]">
-              備註
-            </label>
-            <textarea
-              id="notes"
-              name="notes"
-              rows={5}
-              defaultValue={initialData?.notes ?? ""}
-              placeholder={"溪況說明（水位、瀑布狀況）\n攜帶裝備（繩子長度、確保器）\n固定點狀況（新舊、材質）\n路況（崩塌、倒木、路跡）\n其他注意事項…"}
-              className={inputCls}
-            />
           </div>
 
           {/* ---------- 難度 ---------- */}
@@ -883,6 +849,48 @@ export default function ContributeForm({
               />
             </div>
           </div>
+
+          {/* ---------- 接駁資訊 ---------- */}
+          <div className="space-y-2">
+            <label htmlFor="shuttle_info" className="text-sm font-medium text-[#1F331F]">
+              接駁資訊
+            </label>
+            <textarea
+              id="shuttle_info"
+              name="shuttle_info"
+              rows={2}
+              defaultValue={initialData?.shuttle_info ?? ""}
+              placeholder="接駁方式說明（留空表示無接駁）"
+              className={inputCls}
+            />
+          </div>
+
+          {/* ---------- 備註 ---------- */}
+          <div className="space-y-2">
+            <label htmlFor="notes" className="text-sm font-medium text-[#1F331F]">
+              備註
+            </label>
+            <textarea
+              id="notes"
+              name="notes"
+              rows={5}
+              defaultValue={initialData?.notes ?? ""}
+              placeholder={"溪況說明（水位、瀑布狀況）\n攜帶裝備（繩子長度、確保器）\n固定點狀況（新舊、材質）\n路況（崩塌、倒木、路跡）\n其他注意事項…"}
+              className={inputCls}
+            />
+          </div>
+
+          {/* ---------- 溪谷路線（最後填寫） ---------- */}
+          {mode === "edit" ? (
+            <CanyonSelector
+              canyons={canyons}
+              editMode={true}
+              initialCanyonId={initialData?.canyon_id}
+              initialCanyonName={initialData?.canyon_name}
+            />
+          ) : (
+            <CanyonSelector canyons={canyons} editMode={false} />
+          )}
         </>
       )}
 
