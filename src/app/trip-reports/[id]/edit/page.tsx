@@ -26,8 +26,11 @@ export default async function EditTripReportPage({ params }: EditPageProps) {
     redirect("/auth/login");
   }
 
-  // Fetch trip report
-  const tripReport = await getTripReportForEdit(id);
+  // Fetch trip report and canyons in parallel
+  const [tripReport, { data: canyons }] = await Promise.all([
+    getTripReportForEdit(id),
+    supabase.from("canyons").select("id, slug, name").order("name"),
+  ]);
 
   if (!tripReport) {
     notFound();
@@ -37,12 +40,6 @@ export default async function EditTripReportPage({ params }: EditPageProps) {
   if (tripReport.created_by !== user.id) {
     redirect("/");
   }
-
-  // Fetch canyons for the form
-  const { data: canyons } = await supabase
-    .from("canyons")
-    .select("id, slug, name")
-    .order("name");
 
   return (
     <main className="min-h-screen bg-[#F6F4EE] text-[#1F331F]">
