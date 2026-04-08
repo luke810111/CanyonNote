@@ -34,6 +34,12 @@ interface RouteMapWithChartProps {
   waypoints?: Array<{ id: string; lat: number; lng: number; type: string; name: string | null }>;
 }
 
+const ELEVATION_SCALE_OPTIONS = [
+  { label: "壓縮", value: 0.75 },
+  { label: "預設", value: 1 },
+  { label: "放大", value: 1.5 },
+];
+
 // Total chart panel height = chart body + fold handle (32px)
 const DESKTOP_CHART_BODY_HEIGHT = 255;
 const MOBILE_CHART_BODY_HEIGHT = 168;
@@ -43,6 +49,7 @@ export default function RouteMapWithChart({ gpxData, color = "#FF6B35", waypoint
   const [isMobile, setIsMobile] = useState(false);
   const [folded, setFolded] = useState(true);
   const [tileLayerId, setTileLayerId] = useState<TileLayerId>(DEFAULT_TILE_LAYER);
+  const [verticalScale, setVerticalScale] = useState(1);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 767px)");
@@ -85,7 +92,7 @@ export default function RouteMapWithChart({ gpxData, color = "#FF6B35", waypoint
       </div>
 
       {/* Elevation chart overlay panel — anchored to bottom of map */}
-      <div className="absolute bottom-0 left-0 right-0 z-[500] min-w-0 overflow-hidden">
+      <div className={`absolute left-0 right-0 z-[600] min-w-0 overflow-hidden ${isMobile ? "bottom-2 px-2" : "bottom-0"}`}>
         {/* Chart body — slides in/out via max-height transition */}
         <div
           style={{
@@ -99,11 +106,32 @@ export default function RouteMapWithChart({ gpxData, color = "#FF6B35", waypoint
             onHoverPoint={setHoveredPoint}
             overlay
             mobileCompact={isMobile}
+            verticalScale={verticalScale}
           />
         </div>
 
         {/* Fold handle — always visible */}
-        <div className="flex h-8 items-center justify-center border-t border-[#B0C4A8] bg-white/82 px-2 backdrop-blur-sm">
+        <div className={`flex items-center justify-between gap-2 border-t border-[#B0C4A8] bg-white/82 px-2 backdrop-blur-sm ${isMobile ? "rounded-lg py-1.5 shadow-lg" : "h-8"}`}>
+          <div className="flex items-center gap-1">
+            {ELEVATION_SCALE_OPTIONS.map((option) => {
+              const isActive = option.value === verticalScale;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setVerticalScale(option.value)}
+                  className={`rounded px-2 py-1 text-[11px] transition-colors sm:text-xs ${
+                    isActive
+                      ? "bg-[#162417] text-[#F6F4EE]"
+                      : "text-[#5D725B] hover:bg-[#EEF4EA] hover:text-[#1D2B1D]"
+                  }`}
+                  aria-pressed={isActive}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
           <button
             onClick={() => setFolded((f) => !f)}
             aria-label={folded ? "展開海拔高度圖" : "收起海拔高度圖"}

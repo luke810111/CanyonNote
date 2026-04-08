@@ -41,6 +41,7 @@ function makeWaypointIcon(type: string) {
     : type === "pool" ? "🏊"
     : type === "rappel" ? "🧗"
     : type === "danger" ? "⚠️"
+    : type === "parking" ? "🚗"
     : type === "entry" ? "🟢"
     : type === "exit" ? "🔴"
     : "📍";
