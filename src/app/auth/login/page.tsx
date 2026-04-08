@@ -26,6 +26,8 @@ export default function LoginPage() {
           <h1 className="mt-3 text-3xl font-semibold text-[#162417]">登入 CanyonNote</h1>
           <p className="mt-3 text-sm leading-6 text-[#587155]">
             輸入 Email，我們會寄出一封登入連結，點擊後即可完成登入，不需密碼。
+            <br />
+            <span className="text-[#9DB69A]">第一次使用？直接輸入 Email 即可完成註冊。</span>
           </p>
 
           <div className="mt-8">
