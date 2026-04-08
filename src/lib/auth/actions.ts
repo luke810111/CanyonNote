@@ -63,7 +63,27 @@ export async function registerAction(
     return { error: "請完整填寫 Email、密碼與顯示名稱。" };
   }
 
+  if (displayName.toLowerCase() === "anonymous") {
+    return { error: "此名稱不可使用，請選擇其他名稱。" };
+  }
+
+  if (displayName.length > 50) {
+    return { error: "顯示名稱不得超過 50 個字。" };
+  }
+
   const supabase = await createSupabaseActionClient();
+
+  // Server-side uniqueness check (case-insensitive) before creating auth user
+  const { data: existing } = await supabase
+    .from("profiles")
+    .select("id")
+    .ilike("display_name", displayName)
+    .limit(1);
+
+  if (Array.isArray(existing) && existing.length > 0) {
+    return { error: "此顯示名稱已被使用，請換一個名稱。" };
+  }
+
   const { error } = await supabase.auth.signUp({
     email,
     password,
