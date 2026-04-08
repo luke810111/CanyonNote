@@ -188,7 +188,7 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
                       onClick={() => setUserMenuOpen(false)}
                       className="block px-4 py-2 text-sm text-[#9DB69A] hover:text-white"
                     >
-                      我的 GPX
+                      個人頁面
                     </Link>
                     <Link
                       href="/contribute"
@@ -307,7 +307,7 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
                     onClick={() => setUserMenuOpen(false)}
                     className="block px-4 py-2 text-sm text-[#9DB69A] hover:text-white"
                   >
-                    我的 GPX
+                    個人頁面
                   </Link>
                   <Link
                     href="/contribute"

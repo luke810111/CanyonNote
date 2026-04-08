@@ -89,7 +89,7 @@ export async function logoutAction() {
   redirect("/");
 }
 
-export async function sendMagicLinkAction(
+export async function sendOtpAction(
   _previousState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
@@ -99,23 +99,62 @@ export async function sendMagicLinkAction(
     return { error: "請輸入 Email。" };
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const emailRedirectTo = `${siteUrl}/auth/callback`;
-
   const supabase = await createSupabaseActionClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: {
-      emailRedirectTo,
-      shouldCreateUser: true,
-    },
+    options: { shouldCreateUser: true },
   });
 
   if (error) {
     return { error: error.message };
   }
 
-  redirect("/auth/check-email");
+  redirect(`/auth/verify?email=${encodeURIComponent(email)}`);
+}
+
+export async function verifyOtpAction(
+  _previousState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const email = String(formData.get("email") ?? "").trim();
+  const token = String(formData.get("token") ?? "").replace(/\s/g, "");
+
+  if (!token || token.length < 6) {
+    return { error: "請輸入驗證碼。" };
+  }
+
+  const supabase = await createSupabaseActionClient();
+  const { error } = await supabase.auth.verifyOtp({
+    email,
+    token,
+    type: "email",
+  });
+
+  if (error) {
+    return { error: "驗證碼錯誤或已過期，請重新取得。" };
+  }
+
+  // Check if new user needs display_name setup
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user) {
+    const { data: profileData } = await supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("id", user.id)
+      .limit(1);
+
+    const profiles = profileData as Array<{ display_name: string | null }> | null;
+    const displayName = profiles?.[0]?.display_name ?? "Anonymous";
+
+    if (displayName === "Anonymous") {
+      redirect("/auth/setup-profile");
+    }
+  }
+
+  redirect("/");
 }
 
 export async function updateDisplayNameAction(

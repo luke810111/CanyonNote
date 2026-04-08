@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
-import { sendMagicLinkAction } from "@/lib/auth/actions";
+import { sendOtpAction } from "@/lib/auth/actions";
 import { initialAuthActionState } from "@/lib/auth/types";
 
 function SubmitButton() {
@@ -14,13 +14,13 @@ function SubmitButton() {
       disabled={pending}
       className="w-full rounded-full bg-[#162417] px-4 py-3 text-sm font-semibold text-[#F6F4EE] transition hover:bg-[#223522] disabled:cursor-not-allowed disabled:opacity-70"
     >
-      {pending ? "發送中…" : "送出 Magic Link"}
+      {pending ? "發送中…" : "寄送驗證碼"}
     </button>
   );
 }
 
 export default function LoginForm() {
-  const [state, formAction] = useActionState(sendMagicLinkAction, initialAuthActionState);
+  const [state, formAction] = useActionState(sendOtpAction, initialAuthActionState);
 
   return (
     <form action={formAction} className="space-y-5">
