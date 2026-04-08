@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import type { ExplorerRoute, ExplorerTripReport } from "@/types/canyon";
 import CanyonSummaryFacts from "@/components/canyon/CanyonSummaryFacts";
 import ElevationChart from "@/components/elevation/ElevationChart";
@@ -92,7 +93,7 @@ export default function RouteInfoPanel({
   const entryLng = selectedTrip.entry_lng ?? route.entry_lng;
   const exitLat = selectedTrip.exit_lat ?? route.exit_lat;
   const exitLng = selectedTrip.exit_lng ?? route.exit_lng;
-  const mobilePanelHeight = mobileExpanded ? "calc(100svh - 48px)" : "50svh";
+  const mobilePanelHeight = mobileExpanded ? "75svh" : "50svh";
 
   return (
     <div
@@ -101,7 +102,7 @@ export default function RouteInfoPanel({
         : "fixed bottom-0 right-0 top-[48px] z-[1001] flex flex-col overflow-y-auto border-l border-[#D5DEC9] bg-[#FFFEF8] shadow-xl select-text"
       }
       style={isMobile
-        ? { height: mobilePanelHeight, maxHeight: "calc(100svh - 48px)", transition: "height 0.25s ease" }
+        ? { height: mobilePanelHeight, maxHeight: "75svh", transition: "height 0.25s ease" }
         : { width: `${panelWidth}px`, maxWidth: "calc(100vw - 48px)" }
       }
     >
@@ -144,9 +145,22 @@ export default function RouteInfoPanel({
       )}
       {/* Header */}
       <div className={`flex shrink-0 items-start justify-between gap-2 border-b border-[#E6EDE0] px-4 pb-3 ${isMobile ? "pt-3" : "pt-4"}`}>
-        <div className={`min-w-0 ${isMobile ? "" : "pl-2"}`}>
-          <div className="flex items-center gap-2">
+        <div className={`min-w-0 flex-1 ${isMobile ? "" : "pl-2"}`}>
+          <div className="flex items-center gap-2 flex-wrap">
+            {route.region && (
+              <span className="shrink-0 rounded-full bg-[#E6EDE0] px-2 py-0.5 text-xs font-medium text-[#4E654D]">
+                {route.region}
+              </span>
+            )}
             <h2 className="truncate text-lg font-bold leading-tight text-[#1F331F]">{route.name}</h2>
+            <Link
+              href={`/canyons/${route.slug}`}
+              className="shrink-0 flex items-center gap-1 rounded-full border border-[#9DB69A] px-2 py-0.5 text-xs font-medium text-[#4E654D] transition hover:bg-[#EEF4EA] hover:text-[#1D2B1D]"
+              aria-label={`前往 ${route.name} 溪谷頁`}
+            >
+              <span>↗</span>
+              <span className="hidden sm:inline">溪谷頁</span>
+            </Link>
             {facts.avg_rating !== null && (
               <div className="flex shrink-0 items-center gap-1.5">
                 <StarRating rating={Math.round(facts.avg_rating)} />
@@ -166,17 +180,13 @@ export default function RouteInfoPanel({
 
       {/* Content */}
       <div className={`min-h-0 flex-1 overflow-y-auto px-4 py-3 ${isMobile ? "space-y-3" : "space-y-4"}`}>
-        {(route.region || route.river_system || route.description) && (
+        {(route.river_system || route.description) && (
           <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#4E654D]">
-              <span>{route.region}</span>
-              {route.river_system && (
-                <>
-                  <span className="text-[#D5DEC9]">·</span>
-                  <span>{route.river_system}</span>
-                </>
-              )}
-            </div>
+            {route.river_system && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#4E654D]">
+                <span>{route.river_system}</span>
+              </div>
+            )}
             {route.description && (
               <p className={`text-xs text-[#678264] ${isMobile && !mobileExpanded ? "line-clamp-2" : ""}`}>{route.description}</p>
             )}
@@ -184,7 +194,7 @@ export default function RouteInfoPanel({
         )}
 
         {/* Summary facts */}
-        <CanyonSummaryFacts facts={facts} mobileGrid={isMobile} />
+        <CanyonSummaryFacts facts={facts} />
 
         {/* Coordinates */}
           <div className="rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] p-3">
@@ -217,7 +227,7 @@ export default function RouteInfoPanel({
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[#678264]">海拔距離圖</h3>
             <span className="text-[11px] text-[#8AA087]">拖曳可同步地圖位置</span>
           </div>
-          <div className="h-[24svh] min-h-[180px] max-h-[220px] overflow-hidden bg-[#FFFEF8] px-2 py-2">
+          <div className="h-[19svh] min-h-[144px] max-h-[176px] overflow-hidden bg-[#FFFEF8] px-2 py-2">
             <ElevationChart gpxData={selectedTrip.gpx_data} onHoverPoint={onHoverPoint} mobileCompact compactMode="sheet" />
           </div>
         </section>

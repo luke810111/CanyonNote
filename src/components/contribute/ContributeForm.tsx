@@ -645,50 +645,10 @@ export default function ContributeForm({
             </div>
           </div>
 
-          {/* ---------- 停車場座標 ---------- */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold text-[#1F331F]">停車場座標</p>
-              <button
-                type="button"
-                onClick={enableParkingMarker}
-                disabled={!exitPosition}
-                className="flex items-center gap-1 rounded-full bg-[#3b82f6] px-3 py-1 text-xs text-white transition hover:bg-[#2563eb] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <span>🚗</span>
-                <span>在地圖上設定</span>
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-xs text-[#9DB69A]">緯度</label>
-                <input
-                  name="parking_lat"
-                  type="number"
-                  step="any"
-                  value={parkingPosition?.lat ?? ""}
-                  onChange={(e) => setParkingPosition((prev) => prev ? { ...prev, lat: parseFloat(e.target.value) } : null)}
-                  className={inputCls}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs text-[#9DB69A]">經度</label>
-                <input
-                  name="parking_lng"
-                  type="number"
-                  step="any"
-                  value={parkingPosition?.lng ?? ""}
-                  onChange={(e) => setParkingPosition((prev) => prev ? { ...prev, lng: parseFloat(e.target.value) } : null)}
-                  className={inputCls}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* ---------- 路線統計 ---------- */}
+          {/* ---------- 路線統計 + 停車場座標 ---------- */}
           <div className="space-y-2">
             <p className="text-sm font-semibold text-[#1F331F]">路線統計</p>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <div className="space-y-1">
                 <label htmlFor="distance_km" className="text-sm font-medium text-[#1F331F]">
                   總距離（km）
@@ -718,6 +678,44 @@ export default function ContributeForm({
                   onChange={(e) => setTotalDropM(e.target.value)}
                   className={inputCls}
                 />
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-medium text-[#1F331F]">停車場座標</label>
+                  <button
+                    type="button"
+                    onClick={enableParkingMarker}
+                    disabled={!exitPosition}
+                    className="flex items-center gap-1 rounded-full bg-[#3b82f6] px-2 py-0.5 text-xs text-white transition hover:bg-[#2563eb] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span>🚗</span>
+                    <span>地圖設定</span>
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-xs text-[#9DB69A]">緯度</label>
+                    <input
+                      name="parking_lat"
+                      type="number"
+                      step="any"
+                      value={parkingPosition?.lat ?? ""}
+                      onChange={(e) => setParkingPosition((prev) => prev ? { ...prev, lat: parseFloat(e.target.value) } : null)}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs text-[#9DB69A]">經度</label>
+                    <input
+                      name="parking_lng"
+                      type="number"
+                      step="any"
+                      value={parkingPosition?.lng ?? ""}
+                      onChange={(e) => setParkingPosition((prev) => prev ? { ...prev, lng: parseFloat(e.target.value) } : null)}
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -837,16 +835,40 @@ export default function ContributeForm({
               <label htmlFor="longest_rappel_m" className="text-sm font-medium text-[#1F331F]">
                 最長繩距（m）
               </label>
-              <input
-                id="longest_rappel_m"
-                name="longest_rappel_m"
-                type="number"
-                min={0}
-                step="0.1"
-                value={longestRappelM}
-                onChange={(e) => setLongestRappelM(e.target.value)}
-                className={inputCls}
-              />
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setLongestRappelM((prev) => {
+                    const n = parseFloat(prev) || 0;
+                    return Math.max(0, n - 10).toString();
+                  })}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#9DB69A] bg-white text-lg font-bold text-[#1F331F] transition hover:bg-[#EEF4EA] active:bg-[#D5E8CE]"
+                  aria-label="減 10m"
+                >
+                  −
+                </button>
+                <input
+                  id="longest_rappel_m"
+                  name="longest_rappel_m"
+                  type="number"
+                  min={0}
+                  step="0.1"
+                  value={longestRappelM}
+                  onChange={(e) => setLongestRappelM(e.target.value)}
+                  className={`${inputCls} text-center`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setLongestRappelM((prev) => {
+                    const n = parseFloat(prev) || 0;
+                    return (n + 10).toString();
+                  })}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#9DB69A] bg-white text-lg font-bold text-[#1F331F] transition hover:bg-[#EEF4EA] active:bg-[#D5E8CE]"
+                  aria-label="加 10m"
+                >
+                  +
+                </button>
+              </div>
             </div>
           </div>
 

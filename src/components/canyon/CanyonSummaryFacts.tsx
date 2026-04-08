@@ -6,7 +6,6 @@ import type { CanyonSummaryFacts } from "@/types/canyon";
 
 interface Props {
   facts: CanyonSummaryFacts;
-  mobileGrid?: boolean;
 }
 
 function formatMin(min: number | null): string {
@@ -27,7 +26,7 @@ function formatMeters(m: number | null): string {
   return `${m} m`;
 }
 
-function TooltipBadge({ tooltip, mobileGrid = false }: { tooltip: string; mobileGrid?: boolean }) {
+function TooltipBadge({ tooltip }: { tooltip: string }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLSpanElement | null>(null);
 
@@ -47,7 +46,7 @@ function TooltipBadge({ tooltip, mobileGrid = false }: { tooltip: string; mobile
   }, [open]);
 
   return (
-    <span ref={containerRef} className={`group relative inline-flex w-fit cursor-help items-center ${mobileGrid ? "mt-0" : "mt-1 sm:ml-1 sm:mt-0"}`}>
+    <span ref={containerRef} className="group relative inline-flex w-fit cursor-help items-center">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -58,33 +57,13 @@ function TooltipBadge({ tooltip, mobileGrid = false }: { tooltip: string; mobile
         ?
       </button>
       <span
-        className={`absolute rounded-md bg-[#1D2B1D] px-3 py-2 text-center text-xs leading-relaxed text-[#F2F7EF] shadow-lg transition-opacity ${
-          mobileGrid
-            ? "left-full top-1/2 z-[9999] ml-2 w-40 max-w-[calc(100vw-5rem)] -translate-y-1/2"
-            : "bottom-full left-0 z-50 mb-2 max-w-[min(14rem,calc(100vw-3rem))] sm:left-1/2 sm:w-56 sm:-translate-x-1/2"
-        } ${mobileGrid ? (open ? "opacity-100" : "pointer-events-none opacity-0") : open ? "opacity-100" : "pointer-events-none opacity-0 group-hover:opacity-100"}`}
+        className={`absolute left-full top-1/2 z-[9999] ml-2 w-40 max-w-[calc(100vw-5rem)] -translate-y-1/2 rounded-md bg-[#1D2B1D] px-3 py-2 text-center text-xs leading-relaxed text-[#F2F7EF] shadow-lg transition-opacity ${
+          open ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
       >
         {tooltip}
       </span>
     </span>
-  );
-}
-
-function FactRow({
-  label,
-  value,
-  tooltip,
-}: {
-  label: string;
-  value: string;
-  tooltip?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-1 border-b border-[#E6EDE0] py-2 text-sm last:border-0 sm:flex-row sm:items-baseline sm:gap-2 sm:py-1">
-      <span className="font-medium text-[#678264] sm:w-36 sm:shrink-0">{label}</span>
-      <span className="min-w-0 text-[#1D2B1D]">{value}</span>
-      {tooltip && <TooltipBadge tooltip={tooltip} />}
-    </div>
   );
 }
 
@@ -93,14 +72,14 @@ function FactCard({ label, value, tooltip }: { label: string; value: string; too
     <div className="rounded-lg border border-[#E6EDE0] bg-white px-3 py-3">
       <div className="flex items-start justify-between gap-2">
         <span className="text-[11px] font-medium leading-tight text-[#678264]">{label}</span>
-        {tooltip && <TooltipBadge tooltip={tooltip} mobileGrid />}
+        {tooltip && <TooltipBadge tooltip={tooltip} />}
       </div>
       <p className="mt-2 text-sm font-medium leading-snug text-[#1D2B1D]">{value}</p>
     </div>
   );
 }
 
-export default function CanyonSummaryFacts({ facts, mobileGrid = false }: Props) {
+export default function CanyonSummaryFacts({ facts }: Props) {
   // V-A-T string
   const vatParts = [
     facts.avg_v_rating != null ? `V${facts.avg_v_rating}` : null,
@@ -170,19 +149,11 @@ export default function CanyonSummaryFacts({ facts, mobileGrid = false }: Props)
       <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#9EB89B]">
         路線概覽
       </h3>
-      {mobileGrid ? (
-        <div className="grid grid-cols-3 gap-2">
-          {factItems.map((item) => (
-            <FactCard key={item.label} label={item.label} value={item.value} tooltip={item.tooltip} />
-          ))}
-        </div>
-      ) : (
-        <div className="divide-y divide-[#E6EDE0]">
-          {factItems.map((item) => (
-            <FactRow key={item.label} label={item.label} value={item.value} tooltip={item.tooltip} />
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-3 gap-2">
+        {factItems.map((item) => (
+          <FactCard key={item.label} label={item.label} value={item.value} tooltip={item.tooltip} />
+        ))}
+      </div>
       {facts.rating_count > 0 && (
         <p className="mt-3 text-xs text-[#9EB89B]">
           基於 {facts.rating_count} 筆探訪紀錄平均
