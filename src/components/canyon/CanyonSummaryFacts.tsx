@@ -100,7 +100,7 @@ export default function CanyonSummaryFacts({ facts }: Props) {
     {
       label: "難度",
       value: vatStr,
-      tooltip: "V=垂直/繩索, A=水域, T=時間承諾；依所有探訪紀錄統計出的代表值",
+      tooltip: "V=垂直/繩索, A=水域, T=時間承諾；V/A 取平均，T 先轉成數字後取平均再轉回羅馬數字",
     },
     {
       label: "垂降次數",

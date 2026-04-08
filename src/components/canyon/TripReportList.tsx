@@ -109,7 +109,6 @@ export default function TripReportList({ trips, selectedTripId, onSelect, creato
         {trips.map((trip) => {
           const gpxName = extractGpxName(trip.gpx_data) ?? "GPX 軌跡";
           const isOpen = openTripId === trip.id;
-          const rating = trip.rating !== null ? `${trip.rating} ★` : "—";
           const totalDrop = formatMeters(getTotalDrop(trip));
           const totalTime = computeTotalTime(trip);
           const longestRappel = formatMeters(trip.longest_rappel_m);
@@ -181,15 +180,14 @@ export default function TripReportList({ trips, selectedTripId, onSelect, creato
 
               {isOpen && (
                 <div className="mt-4 border-t border-[#E6EDE0] pt-4">
-                  <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+                  <div className="grid grid-cols-3 gap-2">
                     <StatItem label="難度" value={formatDifficulty(trip)} />
-                    <StatItem label="推薦" value={rating} />
                     <StatItem label="垂降次數" value={rapsCount} />
                     <StatItem label="最長繩距" value={longestRappel} />
-                    <StatItem label="總時間" value={formatMin(totalTime)} />
                     <StatItem label="接近" value={formatMin(trip.approach_time_min)} />
                     <StatItem label="溪內行程" value={formatMin(trip.tour_time_min)} />
                     <StatItem label="回程" value={formatMin(trip.return_time_min)} />
+                    <StatItem label="總時間" value={formatMin(totalTime)} />
                     {trip.water_level && (
                       <div className="rounded-md border border-[#E6EDE0] bg-white px-3 py-2">
                         <div className="text-[11px] text-[#7A9077]">水位</div>

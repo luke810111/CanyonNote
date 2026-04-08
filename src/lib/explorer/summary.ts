@@ -34,20 +34,18 @@ export function computeExplorerSummaryFacts(trips: ExplorerTripReport[]): Canyon
     return nums.length > 0 ? Math.max(...nums) : null;
   };
 
-  const mode = (vals: (string | null)[]): string | null => {
-    const nonNull = vals.filter((v): v is string => v !== null);
-    if (nonNull.length === 0) return null;
-    const counts = new Map<string, number>();
-    for (const v of nonNull) counts.set(v, (counts.get(v) ?? 0) + 1);
-    let best = nonNull[0];
-    let bestCount = 0;
-    for (const [k, c] of counts) {
-      if (c > bestCount) {
-        best = k;
-        bestCount = c;
-      }
-    }
-    return best;
+  const romanToNumber = (value: string | null): number | null => {
+    if (!value) return null;
+    const normalized = value.trim().toUpperCase();
+    const map: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 };
+    return map[normalized] ?? null;
+  };
+
+  const numberToRoman = (value: number | null): string | null => {
+    if (value === null) return null;
+    const rounded = Math.min(6, Math.max(1, Math.round(value)));
+    const map: Record<number, string> = { 1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI" };
+    return map[rounded] ?? null;
   };
 
   const avgApproach = avg(trips.map((t) => t.approach_time_min));
@@ -63,7 +61,7 @@ export function computeExplorerSummaryFacts(trips: ExplorerTripReport[]): Canyon
     rating_count: trips.filter((t) => t.rating !== null).length,
     avg_v_rating: avg(trips.map((t) => t.v_rating)),
     avg_a_rating: avg(trips.map((t) => t.a_rating)),
-    mode_t_rating: mode(trips.map((t) => t.t_rating)),
+    mode_t_rating: numberToRoman(avg(trips.map((t) => romanToNumber(t.t_rating)))),
     max_raps_count: max(trips.map((t) => t.raps_count)),
     max_longest_rappel_m: max(trips.map((t) => t.longest_rappel_m)),
     avg_total_drop_m: avg(trips.map((t) =>
