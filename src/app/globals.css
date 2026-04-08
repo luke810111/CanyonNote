@@ -24,3 +24,17 @@ body {
   background: var(--background);
   color: var(--foreground);
 }
+
+/* Safe area utilities for mobile (notch / home indicator) */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Full-height container that respects mobile browser chrome */
+.h-dvh {
+  height: 100dvh;
+}

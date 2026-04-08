@@ -264,7 +264,7 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
   }
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden">
+    <div className="relative h-dvh w-screen overflow-hidden">
       {/* FULLSCREEN MAP — base layer */}
       <div className="absolute inset-0">
         <ExplorerMap
@@ -399,7 +399,7 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
 
       {/* BOTTOM INFO BAR — lightweight about / feedback entry */}
       {showInfoFooter && (
-        <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-[950] md:bottom-4 md:left-4 md:right-auto md:max-w-md">
+        <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-[950] pb-safe md:bottom-4 md:left-4 md:right-auto md:max-w-md">
           <div className="pointer-events-auto rounded-xl border border-[#2A3A2A] bg-[#162417]/90 px-4 py-3 text-[#C8D7C5] shadow-lg backdrop-blur-sm">
             <p className="text-sm font-semibold text-[#F2F7EF]">台灣溪降路線資料庫</p>
             <p className="mt-1 text-xs leading-relaxed text-[#C8D7C5] sm:text-sm">

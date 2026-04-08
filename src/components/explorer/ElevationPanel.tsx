@@ -41,7 +41,7 @@ export default function ElevationPanel({ gpxData, onHoverPoint, rightOffset = 0 
       </div>
 
       {/* Fold handle — always visible */}
-      <div className="flex h-8 items-center justify-center border-t border-[#B0C4A8] bg-white/82 backdrop-blur-sm">
+      <div className="flex h-8 items-center justify-center border-t border-[#B0C4A8] bg-white/82 backdrop-blur-sm pb-safe">
         <button
           onClick={() => setFolded((f) => !f)}
           aria-label={folded ? "展開海拔高度圖" : "收起海拔高度圖"}
