@@ -107,9 +107,9 @@ export default function RouteInfoPanel({
   const entryLng = selectedTrip.entry_lng ?? route.entry_lng;
   const exitLat = selectedTrip.exit_lat ?? route.exit_lat;
   const exitLng = selectedTrip.exit_lng ?? route.exit_lng;
-  // Collapsed: one-third of viewport, Expanded: two-thirds of viewport
-  const mobilePanelHeight = mobileExpanded ? "66.67svh" : "33.33svh";
-  const mobilePanelMaxHeight = mobileExpanded ? "66.67svh" : "33.33svh";
+  // Collapsed: half of viewport (content visible), Expanded: two-thirds of viewport
+  const mobilePanelHeight = mobileExpanded ? "66.67svh" : "50svh";
+  const mobilePanelMaxHeight = mobileExpanded ? "66.67svh" : "50svh";
 
   return (
     <div
@@ -201,8 +201,8 @@ export default function RouteInfoPanel({
       {/* Desktop: border-b separator under header */}
       {!isMobile && <div className="shrink-0 h-px bg-[#E6EDE0]" />}
 
-      {/* Content — hidden on mobile when collapsed */}
-      <div className={`min-h-0 flex-1 overflow-y-auto px-4 py-3 ${isMobile ? "space-y-3 pb-safe" : "space-y-4"} ${isMobile && !mobileExpanded ? "hidden" : ""}`}>
+      {/* Content — always visible on mobile (panel height controls visibility) */}
+      <div className={`min-h-0 flex-1 overflow-y-auto px-4 py-3 ${isMobile ? "space-y-3 pb-safe" : "space-y-4"}`}>
         {(route.river_system || route.description) && (
           <div className="space-y-1">
             {route.river_system && (
@@ -211,7 +211,7 @@ export default function RouteInfoPanel({
               </div>
             )}
             {route.description && (
-              <p className={`text-xs text-[#678264] ${isMobile && !mobileExpanded ? "line-clamp-2" : ""}`}>{route.description}</p>
+              <p className="text-xs text-[#678264]">{route.description}</p>
             )}
           </div>
         )}
