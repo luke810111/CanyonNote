@@ -76,6 +76,10 @@ function formatDifficulty(trip: ExplorerTripReport): string {
   return vatParts.length > 0 ? vatParts.join(" ") : "—";
 }
 
+function formatRecommendation(rating: number | null): string {
+  return rating !== null ? `${rating} / 5` : "—";
+}
+
 function StatItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border border-[#E6EDE0] bg-white px-3 py-2">
@@ -149,6 +153,9 @@ export default function TripList({ trips, selectedTripId, onSelect }: TripListPr
                     <span className="rounded-full border border-[#D5DEC9] bg-white px-2.5 py-1 text-xs text-[#4E654D]">
                       距離 {formatKm(trip.distance_km)}
                     </span>
+                    <span className="rounded-full border border-[#D5DEC9] bg-white px-2.5 py-1 text-xs text-[#4E654D]">
+                      推薦 {formatRecommendation(trip.rating)}
+                    </span>
                   </div>
                 </div>
 
@@ -186,7 +193,7 @@ export default function TripList({ trips, selectedTripId, onSelect }: TripListPr
               <div className="space-y-4 border-t border-[#E6EDE0] px-3 py-3 text-xs text-[#4E654D]">
                 <div className="grid grid-cols-2 gap-2">
                   <StatItem label="難度" value={formatDifficulty(trip)} />
-                  <StatItem label="評分" value={rating} />
+                  <StatItem label="推薦" value={rating} />
                   <StatItem label="垂降次數" value={rapsCount} />
                   <StatItem label="最長繩距" value={longestRappel} />
                 </div>
@@ -240,6 +247,13 @@ export default function TripList({ trips, selectedTripId, onSelect }: TripListPr
                     <p className="font-mono">{formatCoord(trip.exit_lat, trip.exit_lng)}</p>
                   </div>
                 </div>
+
+                {trip.notes && (
+                  <div className="space-y-1 border-t border-[#E6EDE0] pt-3">
+                    <p className="text-[#678264]">GPX 備註</p>
+                    <p className="whitespace-pre-wrap text-sm text-[#4E654D]">{trip.notes}</p>
+                  </div>
+                )}
               </div>
             )}
           </div>
