@@ -645,40 +645,44 @@ export default function ContributeForm({
             </div>
           </div>
 
-          {/* ---------- 路線統計 + 停車場座標 ---------- */}
+          {/* ---------- 路線統計 + 停車場座標（1:1） ---------- */}
           <div className="space-y-2">
             <p className="text-sm font-semibold text-[#1F331F]">路線統計</p>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="space-y-1">
-                <label htmlFor="distance_km" className="text-sm font-medium text-[#1F331F]">
-                  總距離（km）
-                </label>
-                <input
-                  id="distance_km"
-                  name="distance_km"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={distanceKm}
-                  onChange={(e) => setDistanceKm(e.target.value)}
-                  className={inputCls}
-                />
+            <div className="grid grid-cols-2 gap-4">
+              {/* 左欄：路線統計 */}
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <label htmlFor="distance_km" className="text-sm font-medium text-[#1F331F]">
+                    總距離（km）
+                  </label>
+                  <input
+                    id="distance_km"
+                    name="distance_km"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={distanceKm}
+                    onChange={(e) => setDistanceKm(e.target.value)}
+                    className={inputCls}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="total_drop_m" className="text-sm font-medium text-[#1F331F]">
+                    總落差（m）
+                  </label>
+                  <input
+                    id="total_drop_m"
+                    name="total_drop_m"
+                    type="number"
+                    step="1"
+                    min={0}
+                    value={totalDropM}
+                    onChange={(e) => setTotalDropM(e.target.value)}
+                    className={inputCls}
+                  />
+                </div>
               </div>
-              <div className="space-y-1">
-                <label htmlFor="total_drop_m" className="text-sm font-medium text-[#1F331F]">
-                  總落差（m）
-                </label>
-                <input
-                  id="total_drop_m"
-                  name="total_drop_m"
-                  type="number"
-                  step="1"
-                  min={0}
-                  value={totalDropM}
-                  onChange={(e) => setTotalDropM(e.target.value)}
-                  className={inputCls}
-                />
-              </div>
+              {/* 右欄：停車場座標 */}
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <label className="text-sm font-medium text-[#1F331F]">停車場座標</label>
