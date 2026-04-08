@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { TripReport, CanyonSummaryFacts as SummaryFactsType } from "@/types/canyon";
 import CanyonSummaryFacts from "@/components/canyon/CanyonSummaryFacts";
@@ -41,25 +41,45 @@ export default function CanyonDetailClient({ trips, creatorNames, waypoints, can
 
   const selectedTrip = trips.find((t) => t.id === selectedTripId) ?? trips[0] ?? null;
   const hasMap = Boolean(selectedTrip?.gpx_data);
+  const currentParkingLat = selectedTrip?.parking_lat ?? canyon.parking_lat;
+  const currentParkingLng = selectedTrip?.parking_lng ?? canyon.parking_lng;
+  const currentEntryLat = selectedTrip?.entry_lat ?? canyon.entry_lat;
+  const currentEntryLng = selectedTrip?.entry_lng ?? canyon.entry_lng;
+  const currentExitLat = selectedTrip?.exit_lat ?? canyon.exit_lat;
+  const currentExitLng = selectedTrip?.exit_lng ?? canyon.exit_lng;
+  const currentLocationMarkers = useMemo(
+    () => [
+      currentParkingLat != null && currentParkingLng != null
+        ? { id: `parking-${selectedTrip?.id ?? "default"}`, lat: currentParkingLat, lng: currentParkingLng, type: "parking", name: "停車場" }
+        : null,
+      currentEntryLat != null && currentEntryLng != null
+        ? { id: `entry-${selectedTrip?.id ?? "default"}`, lat: currentEntryLat, lng: currentEntryLng, type: "entry", name: "入溪點" }
+        : null,
+      currentExitLat != null && currentExitLng != null
+        ? { id: `exit-${selectedTrip?.id ?? "default"}`, lat: currentExitLat, lng: currentExitLng, type: "exit", name: "出溪點" }
+        : null,
+    ].filter((marker): marker is { id: string; lat: number; lng: number; type: string; name: string } => marker !== null),
+    [currentEntryLat, currentEntryLng, currentExitLat, currentExitLng, currentParkingLat, currentParkingLng, selectedTrip?.id],
+  );
 
   return (
     <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-8 md:pt-6">
       {/* LEFT: Map */}
       {hasMap && (
-        <div className="min-w-0 w-full md:w-3/5 md:sticky md:top-4">
-          <div className="h-[60vh] w-full overflow-hidden rounded-xl border border-[#C9D4BE]">
+        <div className="min-w-0 w-full md:sticky md:top-4 md:w-[72%]">
+          <div className="h-[62vh] w-full overflow-hidden rounded-xl border border-[#C9D4BE] md:h-[90vh]">
             <RouteMapWithChart
               key={selectedTripId}
               gpxData={selectedTrip!.gpx_data!}
               color="#FF6B35"
-              waypoints={waypoints}
+              waypoints={[...waypoints, ...currentLocationMarkers]}
             />
           </div>
         </div>
       )}
 
       {/* RIGHT: Info + Trip Reports */}
-      <div className={`min-w-0 flex w-full flex-col gap-4 px-4 md:px-0 ${hasMap ? "md:w-2/5" : ""}`}>
+      <div className={`min-w-0 flex w-full flex-col gap-4 px-4 md:px-0 ${hasMap ? "md:w-[28%]" : ""}`}>
         <div>
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-3xl font-bold text-[#1F331F]">{canyon.name}</h2>
@@ -95,32 +115,43 @@ export default function CanyonDetailClient({ trips, creatorNames, waypoints, can
 
         <div className="min-w-0 rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] p-4">
           <h3 className="mb-2 text-sm font-semibold text-[#678264]">位置資訊</h3>
+          {selectedTrip && (
+            <p className="mb-3 text-xs text-[#7A9077]">
+              目前 GPX：{selectedTrip.trip_date}
+            </p>
+          )}
           <div className="grid grid-cols-1 gap-2 text-sm md:grid-cols-3">
-            {canyon.parking_lat != null && canyon.parking_lng != null ? (
+            {currentParkingLat != null && currentParkingLng != null ? (
               <div className="min-w-0">
                 <p className="text-[#678264]">停車場</p>
                 <p className="break-all font-mono text-xs">
-                  {canyon.parking_lat.toFixed(5)}, {canyon.parking_lng.toFixed(5)}
+                  {currentParkingLat.toFixed(5)}, {currentParkingLng.toFixed(5)}
                 </p>
               </div>
             ) : null}
-            {canyon.entry_lat != null && canyon.entry_lng != null ? (
+            {currentEntryLat != null && currentEntryLng != null ? (
               <div className="min-w-0">
                 <p className="text-[#678264]">入溪點</p>
                 <p className="break-all font-mono text-xs">
-                  {canyon.entry_lat.toFixed(5)}, {canyon.entry_lng.toFixed(5)}
+                  {currentEntryLat.toFixed(5)}, {currentEntryLng.toFixed(5)}
                 </p>
               </div>
             ) : null}
-            {canyon.exit_lat != null && canyon.exit_lng != null ? (
+            {currentExitLat != null && currentExitLng != null ? (
               <div className="min-w-0">
                 <p className="text-[#678264]">出溪點</p>
                 <p className="break-all font-mono text-xs">
-                  {canyon.exit_lat.toFixed(5)}, {canyon.exit_lng.toFixed(5)}
+                  {currentExitLat.toFixed(5)}, {currentExitLng.toFixed(5)}
                 </p>
               </div>
             ) : null}
           </div>
+          {selectedTrip?.shuttle_info && (
+            <div className="mt-3 border-t border-[#E6EDE0] pt-3">
+              <p className="mb-1 text-sm font-medium text-[#678264]">接駁資訊</p>
+              <p className="whitespace-pre-wrap text-sm text-[#4E654D]">{selectedTrip.shuttle_info}</p>
+            </div>
+          )}
         </div>
 
         <TripReportList

@@ -69,6 +69,25 @@ function formatDifficulty(trip: TripReport): string {
   return parts.length > 0 ? parts.join(" ") : "—";
 }
 
+function formatMin(min: number | null): string {
+  if (min === null) return "—";
+  if (min < 60) return `${min} 分`;
+  const h = Math.floor(min / 60);
+  const m = Math.round(min % 60);
+  return m === 0 ? `${h} 小時` : `${h} 小時 ${m} 分`;
+}
+
+function computeTotalTime(trip: TripReport): number | null {
+  if (trip.approach_time_min === null || trip.tour_time_min === null || trip.return_time_min === null) {
+    return null;
+  }
+  return trip.approach_time_min + trip.tour_time_min + trip.return_time_min;
+}
+
+function formatRecommendation(rating: number | null): string {
+  return rating !== null ? `${rating} / 5` : "—";
+}
+
 function StatItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border border-[#E6EDE0] bg-white px-3 py-2">
@@ -92,6 +111,7 @@ export default function TripReportList({ trips, selectedTripId, onSelect, creato
           const isOpen = openTripId === trip.id;
           const rating = trip.rating !== null ? `${trip.rating} ★` : "—";
           const totalDrop = formatMeters(getTotalDrop(trip));
+          const totalTime = computeTotalTime(trip);
           const longestRappel = formatMeters(trip.longest_rappel_m);
           const rapsCount = trip.raps_count !== null ? `${trip.raps_count} 個` : "—";
 
@@ -130,6 +150,9 @@ export default function TripReportList({ trips, selectedTripId, onSelect, creato
                     <span className="rounded-full border border-[#D5DEC9] bg-white px-2.5 py-1 text-xs text-[#4E654D]">
                       距離 {formatKm(trip.distance_km)}
                     </span>
+                    <span className="rounded-full border border-[#D5DEC9] bg-white px-2.5 py-1 text-xs text-[#4E654D]">
+                      推薦 {formatRecommendation(trip.rating)}
+                    </span>
                   </div>
                 </button>
 
@@ -160,9 +183,13 @@ export default function TripReportList({ trips, selectedTripId, onSelect, creato
                 <div className="mt-4 border-t border-[#E6EDE0] pt-4">
                   <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
                     <StatItem label="難度" value={formatDifficulty(trip)} />
-                    <StatItem label="評分" value={rating} />
+                    <StatItem label="推薦" value={rating} />
                     <StatItem label="垂降次數" value={rapsCount} />
                     <StatItem label="最長繩距" value={longestRappel} />
+                    <StatItem label="總時間" value={formatMin(totalTime)} />
+                    <StatItem label="接近" value={formatMin(trip.approach_time_min)} />
+                    <StatItem label="溪內行程" value={formatMin(trip.tour_time_min)} />
+                    <StatItem label="回程" value={formatMin(trip.return_time_min)} />
                     {trip.water_level && (
                       <div className="rounded-md border border-[#E6EDE0] bg-white px-3 py-2">
                         <div className="text-[11px] text-[#7A9077]">水位</div>
@@ -175,7 +202,7 @@ export default function TripReportList({ trips, selectedTripId, onSelect, creato
                     )}
                   </div>
 
-                  {trip.notes && <p className="mt-4 text-sm text-[#4E654D]">{trip.notes}</p>}
+                  {trip.notes && <p className="mt-4 whitespace-pre-wrap text-sm text-[#4E654D]">{trip.notes}</p>}
                 </div>
               )}
             </div>
