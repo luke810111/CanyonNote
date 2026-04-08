@@ -107,10 +107,9 @@ export default function RouteInfoPanel({
   const entryLng = selectedTrip.entry_lng ?? route.entry_lng;
   const exitLat = selectedTrip.exit_lat ?? route.exit_lat;
   const exitLng = selectedTrip.exit_lng ?? route.exit_lng;
-  // Collapsed: just enough for drag handle + header (region + name)
-  // Expanded: 37svh (half of original 75svh)
-  const mobilePanelHeight = mobileExpanded ? "37svh" : "auto";
-  const mobilePanelMaxHeight = mobileExpanded ? "37svh" : "none";
+  // Collapsed: one-third of viewport, Expanded: two-thirds of viewport
+  const mobilePanelHeight = mobileExpanded ? "66.67svh" : "33.33svh";
+  const mobilePanelMaxHeight = mobileExpanded ? "66.67svh" : "33.33svh";
 
   return (
     <div
