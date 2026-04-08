@@ -15,8 +15,13 @@ const getMemberCount = unstable_cache(
   { revalidate: 60, tags: ["member-count"] }
 );
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams?: Promise<{ view?: string }>;
+}) {
   const supabase = await createSupabaseServer();
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -29,6 +34,7 @@ export default async function Home() {
     <ExplorerPage
       routes={routes}
       memberCount={memberCount}
+      initialViewMode={resolvedSearchParams?.view === "map" ? "map" : "cards"}
       authUser={
         user
           ? {

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import CanyonDetailClient from "@/components/canyon/CanyonDetailClient";
+import DetailHeader from "@/components/navigation/DetailHeader";
 import { getCanyonBySlug, getProfileDisplayNames } from "@/lib/data/canyons";
+import { createSupabaseServer } from "@/lib/supabase/server";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -43,6 +44,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CanyonDetailPage({ params }: PageProps) {
   const { slug } = await params;
+  const supabase = await createSupabaseServer();
   const canyon = await getCanyonBySlug(slug);
 
   if (!canyon) {
@@ -62,22 +64,27 @@ export default async function CanyonDetailPage({ params }: PageProps) {
     ),
   ];
   const creatorNames = await getProfileDisplayNames(creatorIds);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#F6F4EE] text-[#1D2B1D]">
-      <header className="border-b border-[#2A3A2A] bg-[#162417] px-6 py-4 text-[#F2F7EF]">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
-          <h1 className="text-lg font-semibold md:text-xl">建德筆記 CanyonNote</h1>
-          <Link
-            href="/"
-            className="rounded-md border border-[#9DB69A] px-3 py-1.5 text-sm text-[#E7F2E4] transition hover:bg-[#1F3220]"
-          >
-            ← 回路線列表
-          </Link>
-        </div>
-      </header>
+      <DetailHeader
+        authUser={
+          user
+            ? {
+                email: user.email ?? null,
+                displayName:
+                  typeof user.user_metadata.display_name === "string"
+                    ? user.user_metadata.display_name
+                    : null,
+              }
+            : null
+        }
+      />
 
-      <main className="mx-auto w-full max-w-6xl px-0 pb-10 md:px-6">
+      <main className="mx-auto w-full max-w-[1440px] px-0 pb-10 md:px-6">
         <CanyonDetailClient
           trips={trips}
           creatorNames={creatorNames}
