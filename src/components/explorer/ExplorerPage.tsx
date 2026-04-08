@@ -13,6 +13,7 @@ import SearchBar from "@/components/explorer/SearchBar";
 import RouteInfoPanel from "@/components/explorer/RouteInfoPanel";
 import TripList from "@/components/explorer/TripList";
 import ElevationPanel from "@/components/explorer/ElevationPanel";
+import ElevationChart from "@/components/elevation/ElevationChart";
 import CanyonNoteLogo from "@/components/brand/CanyonNoteLogo";
 import { logoutAction } from "@/lib/auth/actions";
 import { APP_VERSION } from "@/lib/app-version";
@@ -48,6 +49,8 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
   const [isMobile, setIsMobile] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [mobilePanelExpanded, setMobilePanelExpanded] = useState(false);
+  const [mobileElevationExpanded, setMobileElevationExpanded] = useState(false);
 
   // gpx_data is fetched on-demand when a route is selected (not included in initial payload)
   const [gpxDataMap, setGpxDataMap] = useState<Record<string, string>>({});
@@ -125,6 +128,8 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
     const tripId = route.default_trip?.id ?? null;
     setSelectedTripId(tripId);
     setIsPanelOpen(true);
+    setMobilePanelExpanded(false);
+    setMobileElevationExpanded(false);
     if (tripId) void fetchGpxData(tripId);
   };
 
@@ -380,6 +385,8 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
           panelWidth={panelWidth}
           onWidthChange={setPanelWidth}
           onHoverPoint={setHoveredPoint}
+          mobileExpanded={mobilePanelExpanded}
+          onMobileExpandedChange={setMobilePanelExpanded}
         >
           <TripList
             trips={selectedRoute.trip_reports}
@@ -392,9 +399,55 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
         </RouteInfoPanel>
       )}
 
-      {/* BOTTOM PANEL — elevation chart stays bottom-left and sits below route info panel */}
+      {/* DESKTOP: elevation chart bottom-left, below route info panel */}
       {!isMobile && isPanelOpen && selectedTrip?.gpx_data && (
         <ElevationPanel gpxData={selectedTrip.gpx_data} onHoverPoint={setHoveredPoint} rightOffset={panelWidth} />
+      )}
+
+      {/* MOBILE: elevation bar floats ABOVE the route info panel */}
+      {isMobile && isPanelOpen && selectedTrip?.gpx_data && (
+        <div
+          className="fixed inset-x-0 z-[1000] overflow-hidden bg-[#EEF4EA] border-t border-[#D5DEC9] pb-safe"
+          style={{
+            // panel collapsed ≈ 64px (handle 8px + header py-3 ~56px)
+            bottom: mobilePanelExpanded ? "37svh" : "64px",
+            transition: "bottom 0.25s ease",
+          }}
+        >
+          {/* Toggle header */}
+          <button
+            type="button"
+            onClick={() => setMobileElevationExpanded((v) => !v)}
+            className="flex w-full items-center justify-between px-3 py-2 text-left"
+            aria-expanded={mobileElevationExpanded}
+            aria-label={mobileElevationExpanded ? "收起海拔距離圖" : "展開海拔距離圖"}
+          >
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#678264]">海拔距離圖</h3>
+            <span
+              className="text-[10px] text-[#9EB89B]"
+              style={{
+                display: "inline-block",
+                transition: "transform 0.25s ease-in-out",
+                transform: mobileElevationExpanded ? "rotate(180deg)" : "rotate(0deg)",
+              }}
+              aria-hidden="true"
+            >
+              ▲
+            </span>
+          </button>
+          {/* Chart — collapse/expand, height -10% from 19svh = 17svh */}
+          <div
+            style={{
+              maxHeight: mobileElevationExpanded ? "158px" : 0,
+              overflow: "hidden",
+              transition: "max-height 0.3s ease-in-out",
+            }}
+          >
+            <div className="h-[17svh] min-h-[130px] max-h-[158px] overflow-hidden bg-[#FFFEF8] px-2 py-2">
+              <ElevationChart gpxData={selectedTrip.gpx_data} onHoverPoint={setHoveredPoint} mobileCompact compactMode="sheet" />
+            </div>
+          </div>
+        </div>
       )}
 
       {/* BOTTOM INFO BAR — lightweight about / feedback entry */}

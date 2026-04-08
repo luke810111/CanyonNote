@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { ExplorerRoute, ExplorerTripReport } from "@/types/canyon";
 import CanyonSummaryFacts from "@/components/canyon/CanyonSummaryFacts";
-import ElevationChart from "@/components/elevation/ElevationChart";
 import StarRating from "@/components/explorer/StarRating";
 import { computeExplorerSummaryFacts } from "@/lib/explorer/summary";
 
@@ -19,8 +18,12 @@ interface RouteInfoPanelProps {
   onClose: () => void;
   panelWidth: number;
   onWidthChange: (width: number) => void;
+  /** @deprecated elevation chart moved out of this panel; kept for API compatibility */
   onHoverPoint?: (point: { lat: number; lng: number; time: string | null } | null) => void;
   children?: ReactNode;
+  /** Mobile: controlled expanded state (lifted up for elevation bar positioning) */
+  mobileExpanded?: boolean;
+  onMobileExpandedChange?: (expanded: boolean) => void;
 }
 
 export default function RouteInfoPanel({
@@ -29,14 +32,22 @@ export default function RouteInfoPanel({
   onClose,
   panelWidth,
   onWidthChange,
-  onHoverPoint,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onHoverPoint: _onHoverPoint,
   children,
+  mobileExpanded: mobileExpandedProp,
+  onMobileExpandedChange,
 }: RouteInfoPanelProps) {
   const facts = computeExplorerSummaryFacts(route.trip_reports);
   const resizingRef = useRef(false);
   const [isMobile, setIsMobile] = useState(false);
-  const [mobileExpanded, setMobileExpanded] = useState(false);
-  const [elevationExpanded, setElevationExpanded] = useState(false);
+  // Support both controlled (prop) and uncontrolled modes
+  const [mobileExpandedInternal, setMobileExpandedInternal] = useState(false);
+  const mobileExpanded = mobileExpandedProp !== undefined ? mobileExpandedProp : mobileExpandedInternal;
+  const setMobileExpanded = (v: boolean) => {
+    setMobileExpandedInternal(v);
+    onMobileExpandedChange?.(v);
+  };
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 767px)");
@@ -59,11 +70,12 @@ export default function RouteInfoPanel({
     return () => {
       mediaQuery.removeEventListener("change", handleChange);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     setMobileExpanded(false);
-    setElevationExpanded(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.id, selectedTrip.id]);
 
   useEffect(() => {
@@ -96,9 +108,9 @@ export default function RouteInfoPanel({
   const exitLat = selectedTrip.exit_lat ?? route.exit_lat;
   const exitLng = selectedTrip.exit_lng ?? route.exit_lng;
   // Collapsed: just enough for drag handle + header (region + name)
-  // Expanded: 75svh for full content
-  const mobilePanelHeight = mobileExpanded ? "75svh" : "auto";
-  const mobilePanelMaxHeight = mobileExpanded ? "75svh" : "none";
+  // Expanded: 37svh (half of original 75svh)
+  const mobilePanelHeight = mobileExpanded ? "37svh" : "auto";
+  const mobilePanelMaxHeight = mobileExpanded ? "37svh" : "none";
 
   return (
     <div
@@ -130,7 +142,7 @@ export default function RouteInfoPanel({
       {/* Header — mobile collapsed: region + name only; expanded: full with rating & link */}
       <div
         className={`flex shrink-0 items-center justify-between gap-2 px-4 ${isMobile ? "py-3" : "border-b border-[#E6EDE0] pb-3 pt-4"}`}
-        onClick={isMobile ? () => setMobileExpanded((v) => !v) : undefined}
+        onClick={isMobile ? () => setMobileExpanded(!mobileExpanded) : undefined}
         style={isMobile ? { cursor: "pointer" } : undefined}
       >
         <div className={`min-w-0 flex-1 ${isMobile ? "" : "pl-2"}`}>
@@ -233,43 +245,7 @@ export default function RouteInfoPanel({
         {children}
       </div>
 
-      {isMobile && selectedTrip.gpx_data && (
-        <section className="shrink-0 overflow-hidden border-t border-[#D5DEC9] bg-[#EEF4EA] pb-safe">
-          {/* Elevation toggle header */}
-          <button
-            type="button"
-            onClick={() => setElevationExpanded((v) => !v)}
-            className="flex w-full items-center justify-between px-3 py-2 text-left"
-            aria-expanded={elevationExpanded}
-            aria-label={elevationExpanded ? "收起海拔距離圖" : "展開海拔距離圖"}
-          >
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#678264]">海拔距離圖</h3>
-            <span
-              className="text-[10px] text-[#9EB89B]"
-              style={{
-                display: "inline-block",
-                transition: "transform 0.25s ease-in-out",
-                transform: elevationExpanded ? "rotate(180deg)" : "rotate(0deg)",
-              }}
-              aria-hidden="true"
-            >
-              ▲
-            </span>
-          </button>
-          {/* Chart body — collapse/expand */}
-          <div
-            style={{
-              maxHeight: elevationExpanded ? "176px" : 0,
-              overflow: "hidden",
-              transition: "max-height 0.3s ease-in-out",
-            }}
-          >
-            <div className="h-[19svh] min-h-[144px] max-h-[176px] overflow-hidden bg-[#FFFEF8] px-2 py-2">
-              <ElevationChart gpxData={selectedTrip.gpx_data} onHoverPoint={onHoverPoint} mobileCompact compactMode="sheet" />
-            </div>
-          </div>
-        </section>
-      )}
+      {/* Elevation chart is rendered above the panel (in ExplorerPage) on mobile */}
     </div>
   );
 }
