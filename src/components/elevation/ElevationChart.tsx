@@ -175,8 +175,6 @@ export interface ElevationChartProps {
   mobileCompact?: boolean;
   /** Special compact style for mobile info sheet */
   compactMode?: "default" | "sheet";
-  /** Vertical exaggeration for the elevation axis. 1 = default */
-  verticalScale?: number;
 }
 
 export default function ElevationChart({
@@ -185,7 +183,6 @@ export default function ElevationChart({
   overlay = false,
   mobileCompact = false,
   compactMode = "default",
-  verticalScale = 1,
 }: ElevationChartProps) {
   const chartData = useMemo(() => {
     const points = parsePoints(gpxData);
@@ -203,12 +200,9 @@ export default function ElevationChart({
   const eles = chartData.map((d) => d.ele);
   const minEle = Math.min(...eles);
   const maxEle = Math.max(...eles);
-  const baseRange = Math.max(maxEle - minEle, 20);
-  const padding = Math.max(20, Math.round(baseRange * 0.08));
-  const centerEle = (minEle + maxEle) / 2;
-  const halfRange = (baseRange / 2 + padding) / Math.max(verticalScale, 0.5);
-  const yMin = Math.floor((centerEle - halfRange) / 50) * 50;
-  const yMax = Math.ceil((centerEle + halfRange) / 50) * 50;
+  const padding = Math.max(20, Math.round((maxEle - minEle) * 0.08));
+  const yMin = Math.floor((minEle - padding) / 50) * 50;
+  const yMax = Math.ceil((maxEle + padding) / 50) * 50;
 
   const compactOverlay = overlay && mobileCompact;
   const sheetCompact = !overlay && mobileCompact && compactMode === "sheet";
