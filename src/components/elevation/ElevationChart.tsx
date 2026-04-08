@@ -206,12 +206,12 @@ export default function ElevationChart({
 
   const compactOverlay = overlay && mobileCompact;
   const sheetCompact = !overlay && mobileCompact && compactMode === "sheet";
-  const svgHeight = sheetCompact ? 180 : compactOverlay ? 128 : overlay ? 192 : 280;
-  const xAxisHeight = sheetCompact ? 24 : compactOverlay ? 20 : overlay ? 26 : 36;
-  const brushHeight = sheetCompact ? 0 : compactOverlay ? 0 : overlay ? 22 : 28;
+  const svgHeight = sheetCompact ? 180 : compactOverlay ? 156 : overlay ? 192 : 280;
+  const xAxisHeight = sheetCompact ? 24 : compactOverlay ? 22 : overlay ? 26 : 36;
+  const brushHeight = sheetCompact ? 0 : compactOverlay ? 18 : overlay ? 22 : 28;
   const chartMargin = overlay
     ? compactOverlay
-      ? { top: 4, right: 4, left: 0, bottom: 0 }
+      ? { top: 4, right: 4, left: 0, bottom: 4 }
       : { top: 4, right: 10, left: 2, bottom: 0 }
     : sheetCompact
       ? { top: 10, right: 10, left: 4, bottom: 0 }
@@ -286,7 +286,7 @@ export default function ElevationChart({
             isAnimationActive={false}
           />
 
-          {!compactOverlay && !sheetCompact && (
+          {!sheetCompact && (
             <Brush
               dataKey="distKm"
               height={brushHeight}

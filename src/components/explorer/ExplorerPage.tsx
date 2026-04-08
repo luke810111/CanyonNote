@@ -127,7 +127,7 @@ export default function ExplorerPage({ routes, authUser, initialViewMode = "card
     const tripId = route.default_trip?.id ?? null;
     setSelectedTripId(tripId);
     setIsPanelOpen(true);
-    setMobilePanelExpanded(false);
+    setMobilePanelExpanded(isMobile);
     if (tripId) void fetchGpxData(tripId);
   };
 
