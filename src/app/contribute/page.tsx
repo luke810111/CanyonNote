@@ -20,7 +20,7 @@ export default async function ContributePage() {
 
   const { data: canyons } = await supabase
     .from("canyons")
-    .select("id, slug, name")
+    .select("id, slug, name, region, parking_lat, parking_lng, entry_lat, entry_lng, exit_lat, exit_lng")
     .order("name");
 
   return (

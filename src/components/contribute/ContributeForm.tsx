@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, type ChangeEvent } from "react";
+import { useActionState, useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { useFormStatus } from "react-dom";
 import DynamicDraggableMarkersMap from "@/components/map/DynamicDraggableMarkersMap";
 import { submitTripReportAction, updateTripReportAction } from "@/lib/contributions/actions";
@@ -14,7 +14,18 @@ import type { TripReportEditData } from "@/lib/data/trips";
 /* ------------------------------------------------------------------ */
 
 interface ContributeFormProps {
-  canyons: Array<{ id: string; slug: string; name: string }>;
+  canyons: Array<{
+    id: string;
+    slug: string;
+    name: string;
+    region: string;
+    parking_lat: number | null;
+    parking_lng: number | null;
+    entry_lat: number | null;
+    entry_lng: number | null;
+    exit_lat: number | null;
+    exit_lng: number | null;
+  }>;
   mode?: "create" | "edit";
   initialData?: TripReportEditData;
 }
@@ -50,6 +61,145 @@ function formatMinutes(val: string): string {
   const h = Math.floor(n / 60);
   const m = n % 60;
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
+}
+
+function normalizeName(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[\s_\-（）()【】\[\]｜|·．。・、]/g, "")
+    .trim();
+}
+
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+
+  const matrix = Array.from({ length: b.length + 1 }, (_, row) =>
+    Array.from({ length: a.length + 1 }, (_, column) => (row === 0 ? column : column === 0 ? row : 0)),
+  );
+
+  for (let row = 1; row <= b.length; row++) {
+    for (let column = 1; column <= a.length; column++) {
+      const cost = a[column - 1] === b[row - 1] ? 0 : 1;
+      matrix[row][column] = Math.min(
+        matrix[row - 1][column] + 1,
+        matrix[row][column - 1] + 1,
+        matrix[row - 1][column - 1] + cost,
+      );
+    }
+  }
+
+  return matrix[b.length][a.length];
+}
+
+function getClosestDistanceToCanyon(
+  canyon: ContributeFormProps["canyons"][number],
+  preview: GpxIngestResult,
+): number | null {
+  const previewPoints = [
+    preview.entryLat != null && preview.entryLng != null ? { lat: preview.entryLat, lng: preview.entryLng } : null,
+    preview.exitLat != null && preview.exitLng != null ? { lat: preview.exitLat, lng: preview.exitLng } : null,
+  ].filter((point): point is { lat: number; lng: number } => point !== null);
+
+  const canyonPoints = [
+    canyon.entry_lat != null && canyon.entry_lng != null ? { lat: canyon.entry_lat, lng: canyon.entry_lng } : null,
+    canyon.exit_lat != null && canyon.exit_lng != null ? { lat: canyon.exit_lat, lng: canyon.exit_lng } : null,
+    canyon.parking_lat != null && canyon.parking_lng != null ? { lat: canyon.parking_lat, lng: canyon.parking_lng } : null,
+  ].filter((point): point is { lat: number; lng: number } => point !== null);
+
+  if (previewPoints.length === 0 || canyonPoints.length === 0) return null;
+
+  let closest = Infinity;
+  for (const previewPoint of previewPoints) {
+    for (const canyonPoint of canyonPoints) {
+      closest = Math.min(
+        closest,
+        haversineKm(previewPoint.lat, previewPoint.lng, canyonPoint.lat, canyonPoint.lng),
+      );
+    }
+  }
+
+  return Number.isFinite(closest) ? closest : null;
+}
+
+function getSuggestedCanyonMatch(
+  canyons: ContributeFormProps["canyons"],
+  preview: GpxIngestResult | null,
+  gpxName: string | null,
+): { canyon: ContributeFormProps["canyons"][number] | null; message: string } | null {
+  if (!preview) return null;
+
+  const normalizedGpxName = normalizeName(gpxName ?? "");
+
+  if (normalizedGpxName) {
+    const nameCandidates = canyons
+      .map((canyon) => {
+        const normalizedCanyonName = normalizeName(canyon.name);
+        const exactMatch = normalizedCanyonName === normalizedGpxName;
+        const fuzzyMatch =
+          exactMatch ||
+          normalizedCanyonName.includes(normalizedGpxName) ||
+          normalizedGpxName.includes(normalizedCanyonName) ||
+          levenshtein(normalizedCanyonName, normalizedGpxName) <= 2;
+
+        if (!fuzzyMatch) return null;
+
+        const distanceKm = getClosestDistanceToCanyon(canyon, preview);
+        if (distanceKm === null || distanceKm > 10) return null;
+
+        return {
+          canyon,
+          distanceKm,
+          score: exactMatch ? 0 : 1,
+        };
+      })
+      .filter((candidate): candidate is { canyon: ContributeFormProps["canyons"][number]; distanceKm: number; score: number } => candidate !== null)
+      .sort((a, b) => a.score - b.score || a.distanceKm - b.distanceKm);
+
+    if (nameCandidates.length > 0) {
+      const best = nameCandidates[0];
+      return {
+        canyon: best.canyon,
+        message: `已依名稱自動預選「${best.canyon.name}」；最近座標差約 ${best.distanceKm.toFixed(2)} km。`,
+      };
+    }
+  }
+
+  const nearestByCoords = canyons
+    .map((canyon) => {
+      const distanceKm = getClosestDistanceToCanyon(canyon, preview);
+      if (distanceKm === null) return null;
+      return { canyon, distanceKm };
+    })
+    .filter((candidate): candidate is { canyon: ContributeFormProps["canyons"][number]; distanceKm: number } => candidate !== null)
+    .sort((a, b) => a.distanceKm - b.distanceKm)[0] ?? null;
+
+  if (nearestByCoords && nearestByCoords.distanceKm <= 1) {
+    return {
+      canyon: nearestByCoords.canyon,
+      message: `找不到可靠名稱匹配，已依最近座標自動預選「${nearestByCoords.canyon.name}」；距離約 ${nearestByCoords.distanceKm.toFixed(2)} km。`,
+    };
+  }
+
+  return {
+    canyon: null,
+    message: nearestByCoords
+      ? `找不到 1 km 內的現有溪谷（最近為 ${nearestByCoords.canyon.name}，約 ${nearestByCoords.distanceKm.toFixed(2)} km），已切換為建立新溪谷。`
+      : "沒有可用的座標候選，已切換為建立新溪谷。",
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -123,18 +273,32 @@ const inputCls =
 function CanyonSelector({
   canyons,
   editMode,
+  canyonMode,
+  onCanyonModeChange,
+  selectedCanyonId,
+  onSelectedCanyonIdChange,
+  newCanyonName,
+  onNewCanyonNameChange,
+  newCanyonRegion,
+  onNewCanyonRegionChange,
+  autoMatchMessage,
   initialCanyonId,
   initialCanyonName,
 }: {
-  canyons: Array<{ id: string; slug: string; name: string }>;
+  canyons: ContributeFormProps["canyons"];
   editMode: boolean;
+  canyonMode: "" | "select" | "create";
+  onCanyonModeChange: (value: "" | "select" | "create") => void;
+  selectedCanyonId: string;
+  onSelectedCanyonIdChange: (value: string) => void;
+  newCanyonName: string;
+  onNewCanyonNameChange: (value: string) => void;
+  newCanyonRegion: string;
+  onNewCanyonRegionChange: (value: string) => void;
+  autoMatchMessage?: string | null;
   initialCanyonId?: string;
   initialCanyonName?: string;
 }) {
-  const [canyonMode, setCanyonMode] = useState<"" | "select" | "create">(
-    editMode ? "select" : "select"
-  );
-
   return (
     <div className="space-y-3">
       <label className="text-sm font-medium text-[#1F331F]">
@@ -146,7 +310,7 @@ function CanyonSelector({
         name="canyon_mode"
         required={!editMode}
         value={canyonMode}
-        onChange={(e) => setCanyonMode(e.target.value as "" | "select" | "create")}
+        onChange={(e) => onCanyonModeChange(e.target.value as "" | "select" | "create")}
         className={inputCls}
       >
         {!editMode && <option value="">選擇方式…</option>}
@@ -154,12 +318,24 @@ function CanyonSelector({
         <option value="create">建立新溪谷</option>
       </select>
 
+      {autoMatchMessage && (
+        <p className="rounded-2xl border border-[#D5DEC9] bg-[#FFFEF8] px-4 py-3 text-xs leading-6 text-[#587155]">
+          {autoMatchMessage}
+        </p>
+      )}
+
       {canyonMode === "select" && (
-        <select name="canyon_id" required className={inputCls} defaultValue={initialCanyonId ?? ""}>
+        <select
+          name="canyon_id"
+          required
+          className={inputCls}
+          value={selectedCanyonId || initialCanyonId || ""}
+          onChange={(e) => onSelectedCanyonIdChange(e.target.value)}
+        >
           <option value="">選擇溪谷…</option>
           {canyons.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name}
+              {c.name} · {c.region}
             </option>
           ))}
         </select>
@@ -170,12 +346,16 @@ function CanyonSelector({
           <input
             name="new_canyon_name"
             required
+            value={newCanyonName}
+            onChange={(e) => onNewCanyonNameChange(e.target.value)}
             placeholder={`溪谷名稱（例：鹿皮溪）${editMode && initialCanyonName ? `，目前：${initialCanyonName}` : ""}`}
             className={inputCls}
           />
           <input
             name="new_canyon_region"
             required
+            value={newCanyonRegion}
+            onChange={(e) => onNewCanyonRegionChange(e.target.value)}
             placeholder="地區（例：宜蘭）"
             className={inputCls}
           />
@@ -233,6 +413,11 @@ export default function ContributeForm({
   const [gpxError, setGpxError] = useState<string | null>(null);
   const [preview, setPreview] = useState<GpxIngestResult | null>(null);
   const [replaceGpx, setReplaceGpx] = useState(false);
+  const [canyonMode, setCanyonMode] = useState<"" | "select" | "create">(mode === "edit" ? "select" : "select");
+  const [selectedCanyonId, setSelectedCanyonId] = useState(initialData?.canyon_id ?? "");
+  const [newCanyonName, setNewCanyonName] = useState("");
+  const [newCanyonRegion, setNewCanyonRegion] = useState("");
+  const [autoMatchMessage, setAutoMatchMessage] = useState<string | null>(null);
 
   // Times
   const [approachTimeMin, setApproachTimeMin] = useState<string>(
@@ -266,22 +451,51 @@ export default function ContributeForm({
   const [longestRappelM, setLongestRappelM] = useState<string>(
     initialData?.longest_rappel_m?.toString() ?? ""
   );
+  const detectedGpxName = useMemo(() => {
+    if (preview && gpxText) return extractGpxName(gpxText);
+    return null;
+  }, [gpxText, preview]);
+
+  useEffect(() => {
+    if (mode !== "create" || !preview) return;
+
+    const suggestedMatch = getSuggestedCanyonMatch(
+      canyons,
+      preview,
+      detectedGpxName ?? fileName.replace(/\.gpx$/i, ""),
+    );
+
+    if (!suggestedMatch) return;
+
+    setAutoMatchMessage(suggestedMatch.message);
+
+    if (suggestedMatch.canyon) {
+      setCanyonMode("select");
+      setSelectedCanyonId(suggestedMatch.canyon.id);
+      return;
+    }
+
+    setCanyonMode("create");
+    setSelectedCanyonId("");
+    setNewCanyonName((detectedGpxName ?? fileName.replace(/\.gpx$/i, "")).trim());
+  }, [canyons, detectedGpxName, fileName, mode, preview]);
 
   /* ---- GPX parse ---- */
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) {
-      setGpxText(""); setFileName(""); setPreview(null); setGpxError(null);
+      setGpxText(""); setFileName(""); setPreview(null); setGpxError(null); setAutoMatchMessage(null);
       return;
     }
     setFileName(file.name);
     const text = await file.text();
     const result = parseAndValidateGpx(text);
 
-    if (result.error) { setGpxText(""); setPreview(null); setGpxError(result.error); return; }
+    if (result.error) { setGpxText(""); setPreview(null); setGpxError(result.error); setAutoMatchMessage(null); return; }
     if (!result.trip_date) {
       setGpxText(""); setPreview(null);
       setGpxError("此 GPX 無時間戳記，無法判斷探訪日期，不符合上傳資格");
+      setAutoMatchMessage(null);
       return;
     }
 
@@ -911,11 +1125,32 @@ export default function ContributeForm({
             <CanyonSelector
               canyons={canyons}
               editMode={true}
+              canyonMode={canyonMode}
+              onCanyonModeChange={setCanyonMode}
+              selectedCanyonId={selectedCanyonId}
+              onSelectedCanyonIdChange={setSelectedCanyonId}
+              newCanyonName={newCanyonName}
+              onNewCanyonNameChange={setNewCanyonName}
+              newCanyonRegion={newCanyonRegion}
+              onNewCanyonRegionChange={setNewCanyonRegion}
+              autoMatchMessage={autoMatchMessage}
               initialCanyonId={initialData?.canyon_id}
               initialCanyonName={initialData?.canyon_name}
             />
           ) : (
-            <CanyonSelector canyons={canyons} editMode={false} />
+            <CanyonSelector
+              canyons={canyons}
+              editMode={false}
+              canyonMode={canyonMode}
+              onCanyonModeChange={setCanyonMode}
+              selectedCanyonId={selectedCanyonId}
+              onSelectedCanyonIdChange={setSelectedCanyonId}
+              newCanyonName={newCanyonName}
+              onNewCanyonNameChange={setNewCanyonName}
+              newCanyonRegion={newCanyonRegion}
+              onNewCanyonRegionChange={setNewCanyonRegion}
+              autoMatchMessage={autoMatchMessage}
+            />
           )}
         </>
       )}

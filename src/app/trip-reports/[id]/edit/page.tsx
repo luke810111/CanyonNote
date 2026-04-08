@@ -29,7 +29,7 @@ export default async function EditTripReportPage({ params }: EditPageProps) {
   // Fetch trip report and canyons in parallel
   const [tripReport, { data: canyons }] = await Promise.all([
     getTripReportForEdit(id),
-    supabase.from("canyons").select("id, slug, name").order("name"),
+    supabase.from("canyons").select("id, slug, name, region, parking_lat, parking_lng, entry_lat, entry_lng, exit_lat, exit_lng").order("name"),
   ]);
 
   if (!tripReport) {
