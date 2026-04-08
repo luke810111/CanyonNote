@@ -1,5 +1,17 @@
 import type { ExplorerRoute } from "@/types/canyon";
 
+function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371000;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 /**
  * Filter routes by name (case-insensitive contains match).
  * Returns routes where name.toLowerCase().includes(query.toLowerCase()).
@@ -36,6 +48,57 @@ export function sortRoutesForCardOverview(routes: ExplorerRoute[]): ExplorerRout
  */
 export function getDefaultTrack(route: ExplorerRoute): [number, number][] | null {
   return route.default_trip?.simplified_track ?? null;
+}
+
+export function getTrackMidpoint(track: [number, number][] | null): [number, number] | null {
+  if (!track || track.length === 0) return null;
+  if (track.length === 1) return track[0];
+
+  const segments: number[] = [];
+  let totalDistance = 0;
+
+  for (let i = 1; i < track.length; i++) {
+    const prev = track[i - 1];
+    const current = track[i];
+    const segmentDistance = haversineM(prev[0], prev[1], current[0], current[1]);
+    segments.push(segmentDistance);
+    totalDistance += segmentDistance;
+  }
+
+  if (totalDistance === 0) {
+    return track[Math.floor(track.length / 2)] ?? track[0];
+  }
+
+  const halfway = totalDistance / 2;
+  let traversed = 0;
+
+  for (let i = 1; i < track.length; i++) {
+    const segmentDistance = segments[i - 1];
+    if (traversed + segmentDistance >= halfway) {
+      const prev = track[i - 1];
+      const current = track[i];
+      const remaining = halfway - traversed;
+      const ratio = segmentDistance === 0 ? 0 : remaining / segmentDistance;
+      return [
+        prev[0] + (current[0] - prev[0]) * ratio,
+        prev[1] + (current[1] - prev[1]) * ratio,
+      ];
+    }
+    traversed += segmentDistance;
+  }
+
+  return track[track.length - 1];
+}
+
+export function getExplorerMarkerPosition(route: ExplorerRoute): [number, number] | null {
+  const trackMidpoint = getTrackMidpoint(getDefaultTrack(route));
+  if (trackMidpoint) return trackMidpoint;
+
+  if (route.entry_lat != null && route.entry_lng != null) {
+    return [route.entry_lat, route.entry_lng];
+  }
+
+  return getDefaultTrack(route)?.[0] ?? null;
 }
 
 /**

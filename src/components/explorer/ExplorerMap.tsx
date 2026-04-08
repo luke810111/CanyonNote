@@ -7,7 +7,7 @@ import type { LatLngBoundsExpression } from "leaflet";
 
 import { TILE_LAYERS, DEFAULT_TILE_LAYER, type TileLayerId } from "@/lib/tile-layers";
 import MapLayerControl from "@/components/map/MapLayerControl";
-import { getDefaultTrack } from "@/lib/explorer/helpers";
+import { getDefaultTrack, getExplorerMarkerPosition } from "@/lib/explorer/helpers";
 import type { ExplorerRoute } from "@/types/canyon";
 import type { HoverPoint } from "@/components/elevation/ElevationChart";
 
@@ -88,11 +88,7 @@ export default function ExplorerMap({
           const isSelected = route.id === selectedRouteId;
           const isHovered = route.id === hoveredRouteId && !isSelected;
 
-          // Determine circle marker position: entry point preferred, fallback to track start
-          const entryPoint: [number, number] | null =
-            route.entry_lat != null && route.entry_lng != null
-              ? [route.entry_lat, route.entry_lng]
-              : (getDefaultTrack(route)?.[0] ?? null);
+          const entryPoint = getExplorerMarkerPosition(route);
 
           if (!entryPoint) return null;
 
