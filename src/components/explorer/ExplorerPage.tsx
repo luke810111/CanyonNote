@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
@@ -16,6 +16,7 @@ import ElevationPanel from "@/components/explorer/ElevationPanel";
 import CanyonNoteLogo from "@/components/brand/CanyonNoteLogo";
 import { logoutAction } from "@/lib/auth/actions";
 import { APP_VERSION } from "@/lib/app-version";
+import { createSupabaseClient } from "@/lib/supabase/client";
 
 const ExplorerMap = dynamic(() => import("@/components/explorer/ExplorerMap"), {
   ssr: false,
@@ -48,6 +49,31 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
   const [navOpen, setNavOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
+  // gpx_data is fetched on-demand when a route is selected (not included in initial payload)
+  const [gpxDataMap, setGpxDataMap] = useState<Record<string, string>>({});
+  const fetchingRef = useRef<Set<string>>(new Set());
+  const gpxDataMapRef = useRef<Record<string, string>>({});
+  gpxDataMapRef.current = gpxDataMap;
+
+  const fetchGpxData = useCallback(async (tripId: string) => {
+    if (gpxDataMapRef.current[tripId] || fetchingRef.current.has(tripId)) return;
+    fetchingRef.current.add(tripId);
+    try {
+      const supabase = createSupabaseClient();
+      const { data } = await supabase
+        .from("trip_reports")
+        .select("gpx_data")
+        .eq("id", tripId)
+        .single();
+      const gpxData = (data as { gpx_data: string | null } | null)?.gpx_data;
+      if (gpxData) {
+        setGpxDataMap((prev) => ({ ...prev, [tripId]: gpxData }));
+      }
+    } finally {
+      fetchingRef.current.delete(tripId);
+    }
+  }, []); // stable: reads from refs, no state deps
+
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 767px)");
 
@@ -77,22 +103,29 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
     if (results.length === 1 && searchQuery.trim()) {
       const route = results[0];
       setSelectedRoute(route);
-      setSelectedTripId(route.default_trip?.id ?? null);
+      const tripId = route.default_trip?.id ?? null;
+      setSelectedTripId(tripId);
       setIsPanelOpen(true);
+      if (tripId) void fetchGpxData(tripId);
     }
-  }, [searchQuery, routes]);
+  }, [searchQuery, routes, fetchGpxData]);
 
-  // Derive the active trip
-  const selectedTrip =
+  // Derive the active trip — inject fetched gpx_data if available
+  const baseTrip =
     selectedRoute?.trip_reports.find((t) => t.id === selectedTripId) ??
     selectedRoute?.default_trip ??
     null;
+  const selectedTrip = baseTrip
+    ? { ...baseTrip, gpx_data: gpxDataMap[baseTrip.id] ?? baseTrip.gpx_data }
+    : null;
   const showInfoFooter = !(isPanelOpen && selectedTrip?.gpx_data);
 
   const handleRouteClick = (route: ExplorerRoute) => {
     setSelectedRoute(route);
-    setSelectedTripId(route.default_trip?.id ?? null);
+    const tripId = route.default_trip?.id ?? null;
+    setSelectedTripId(tripId);
     setIsPanelOpen(true);
+    if (tripId) void fetchGpxData(tripId);
   };
 
   const viewModeTabs = (
@@ -351,7 +384,10 @@ export default function ExplorerPage({ routes, authUser }: ExplorerPageProps) {
           <TripList
             trips={selectedRoute.trip_reports}
             selectedTripId={selectedTripId}
-            onSelect={(tripId) => setSelectedTripId(tripId)}
+            onSelect={(tripId) => {
+              setSelectedTripId(tripId);
+              void fetchGpxData(tripId);
+            }}
           />
         </RouteInfoPanel>
       )}
