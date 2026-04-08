@@ -34,7 +34,7 @@ export default async function Home({
     <ExplorerPage
       routes={routes}
       memberCount={memberCount}
-      initialViewMode={resolvedSearchParams?.view === "map" ? "map" : "cards"}
+      initialViewMode={resolvedSearchParams?.view === "cards" ? "cards" : "map"}
       authUser={
         user
           ? {
