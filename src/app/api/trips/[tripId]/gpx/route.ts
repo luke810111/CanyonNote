@@ -23,7 +23,10 @@ export async function GET(
     return NextResponse.json({ error: "No GPX data for this trip" }, { status: 404 });
   }
 
-  const filename = `canyonnote-${data.trip_date ?? tripId}.gpx`;
+  // Extract <name> tag from GPX (matches Garmin original filename)
+  const gpxNameMatch = data.gpx_data.match(/<name>([^<]+)<\/name>/);
+  const gpxName = gpxNameMatch?.[1]?.trim();
+  const filename = gpxName ? `${gpxName}.gpx` : `canyonnote-${data.trip_date ?? tripId}.gpx`;
 
   return new NextResponse(data.gpx_data, {
     status: 200,
