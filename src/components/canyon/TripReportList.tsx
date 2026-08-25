@@ -201,6 +201,23 @@ export default function TripReportList({ trips, selectedTripId, onSelect, creato
                   </div>
 
                   {trip.notes && <p className="mt-4 whitespace-pre-wrap text-sm text-[#4E654D]">{trip.notes}</p>}
+
+                  {trip.gpx_data && (
+                    <div className="mt-4 flex justify-end border-t border-[#E6EDE0] pt-4">
+                      <a
+                        href={`/api/trips/${trip.id}/gpx`}
+                        download
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[#C9D4BE] bg-white px-3 py-1.5 text-xs font-medium text-[#4E654D] transition-colors hover:bg-[#EEF4EA] hover:text-[#1F331F]"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                          <polyline points="7 10 12 15 17 10" />
+                          <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                        下載 GPX
+                      </a>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
