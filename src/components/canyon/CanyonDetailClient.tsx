@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import type { TripReport, CanyonSummaryFacts as SummaryFactsType } from "@/types/canyon";
 import CanyonSummaryFacts from "@/components/canyon/CanyonSummaryFacts";
 import TripReportList from "@/components/canyon/TripReportList";
+import WaypointManager, { type WaypointItem } from "@/components/canyon/WaypointManager";
 
 const RouteMapWithChart = dynamic(() => import("@/components/RouteMapWithChart"), {
   ssr: false,
@@ -16,6 +17,8 @@ const RouteMapWithChart = dynamic(() => import("@/components/RouteMapWithChart")
 });
 
 interface CanyonInfo {
+  id: string;
+  slug: string;
   name: string;
   region: string;
   river_system: string | null;
@@ -32,11 +35,12 @@ interface CanyonInfo {
 interface CanyonDetailClientProps {
   trips: TripReport[];
   creatorNames: Record<string, string | null>;
-  waypoints: Array<{ id: string; lat: number; lng: number; type: string; name: string | null }>;
+  waypoints: WaypointItem[];
   canyon: CanyonInfo;
+  currentUserId: string | null;
 }
 
-export default function CanyonDetailClient({ trips, creatorNames, waypoints, canyon }: CanyonDetailClientProps) {
+export default function CanyonDetailClient({ trips, creatorNames, waypoints, canyon, currentUserId }: CanyonDetailClientProps) {
   const [selectedTripId, setSelectedTripId] = useState<string>(trips[0]?.id ?? "");
 
   const selectedTrip = trips.find((t) => t.id === selectedTripId) ?? trips[0] ?? null;
@@ -159,6 +163,13 @@ export default function CanyonDetailClient({ trips, creatorNames, waypoints, can
           selectedTripId={selectedTripId}
           onSelect={setSelectedTripId}
           creatorNames={creatorNames}
+        />
+
+        <WaypointManager
+          waypoints={waypoints}
+          canyonId={canyon.id}
+          canyonSlug={canyon.slug}
+          currentUserId={currentUserId}
         />
       </div>
     </div>

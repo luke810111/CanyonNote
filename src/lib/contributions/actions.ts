@@ -462,3 +462,112 @@ export async function updateTripReportAction(
   // Fallback redirect
   redirect("/profile");
 }
+
+// ---------------------------------------------------------------------------
+// Waypoint Actions
+// ---------------------------------------------------------------------------
+
+export async function createWaypointAction(payload: {
+  canyon_id: string;
+  canyon_slug: string;
+  lat: number;
+  lng: number;
+  type: string;
+  name: string | null;
+  description: string | null;
+  elevation: number | null;
+}): Promise<{ error: string | null }> {
+  const supabase = await createSupabaseActionClient();
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "請先登入。" };
+
+  const { error } = await supabase.from("canyon_waypoints").insert({
+    canyon_id: payload.canyon_id,
+    lat: payload.lat,
+    lng: payload.lng,
+    type: payload.type,
+    name: payload.name || null,
+    description: payload.description || null,
+    elevation: payload.elevation,
+    created_by: user.id,
+  });
+
+  if (error) return { error: `新增失敗：${error.message}` };
+
+  revalidatePath(`/canyons/${payload.canyon_slug}`);
+  return { error: null };
+}
+
+export async function updateWaypointAction(payload: {
+  waypoint_id: string;
+  canyon_slug: string;
+  lat: number;
+  lng: number;
+  type: string;
+  name: string | null;
+  description: string | null;
+  elevation: number | null;
+}): Promise<{ error: string | null }> {
+  const supabase = await createSupabaseActionClient();
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "請先登入。" };
+
+  // Fetch waypoint to verify ownership
+  const { data: existing, error: fetchError } = await supabase
+    .from("canyon_waypoints")
+    .select("id, created_by")
+    .eq("id", payload.waypoint_id)
+    .single();
+
+  if (fetchError || !existing) return { error: "找不到此航點。" };
+  if (existing.created_by !== user.id) return { error: "無權限編輯此航點。" };
+
+  const { error } = await supabase
+    .from("canyon_waypoints")
+    .update({
+      lat: payload.lat,
+      lng: payload.lng,
+      type: payload.type,
+      name: payload.name || null,
+      description: payload.description || null,
+      elevation: payload.elevation,
+    })
+    .eq("id", payload.waypoint_id);
+
+  if (error) return { error: `更新失敗：${error.message}` };
+
+  revalidatePath(`/canyons/${payload.canyon_slug}`);
+  return { error: null };
+}
+
+export async function deleteWaypointAction(payload: {
+  waypoint_id: string;
+  canyon_slug: string;
+}): Promise<{ error: string | null }> {
+  const supabase = await createSupabaseActionClient();
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "請先登入。" };
+
+  // Fetch waypoint to verify ownership
+  const { data: existing, error: fetchError } = await supabase
+    .from("canyon_waypoints")
+    .select("id, created_by")
+    .eq("id", payload.waypoint_id)
+    .single();
+
+  if (fetchError || !existing) return { error: "找不到此航點。" };
+  if (existing.created_by !== user.id) return { error: "無權限刪除此航點。" };
+
+  const { error } = await supabase
+    .from("canyon_waypoints")
+    .delete()
+    .eq("id", payload.waypoint_id);
+
+  if (error) return { error: `刪除失敗：${error.message}` };
+
+  revalidatePath(`/canyons/${payload.canyon_slug}`);
+  return { error: null };
+}

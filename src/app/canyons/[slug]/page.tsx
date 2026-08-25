@@ -94,8 +94,13 @@ export default async function CanyonDetailPage({ params }: PageProps) {
             lng: w.lng,
             type: w.type,
             name: w.name,
+            description: w.description,
+            elevation: w.elevation,
+            created_by: w.created_by,
           }))}
           canyon={{
+            id: canyon.id,
+            slug: canyon.slug,
             name: canyon.name,
             region: canyon.region,
             river_system: canyon.river_system,
@@ -108,6 +113,7 @@ export default async function CanyonDetailPage({ params }: PageProps) {
             exit_lat: canyon.exit_lat,
             exit_lng: canyon.exit_lng,
           }}
+          currentUserId={user?.id ?? null}
         />
       </main>
     </div>
