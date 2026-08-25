@@ -23,16 +23,23 @@ export async function GET(
     return NextResponse.json({ error: "No GPX data for this trip" }, { status: 404 });
   }
 
-  // Extract <name> tag from GPX (matches Garmin original filename)
-  const gpxNameMatch = data.gpx_data.match(/<name>([^<]+)<\/name>/);
+  // Extract track name from GPX — same logic as TripReportList.extractGpxName
+  const gpxNameMatch =
+    data.gpx_data.match(/<trk>[\s\S]*?<name>([^<]+)<\/name>/) ??
+    data.gpx_data.match(/<name>([^<]+)<\/name>/);
   const gpxName = gpxNameMatch?.[1]?.trim();
-  const filename = gpxName ? `${gpxName}.gpx` : `canyonnote-${data.trip_date ?? tripId}.gpx`;
+  // Sanitize: remove characters that cause issues in Content-Disposition headers
+  const safeName = gpxName ? gpxName.replace(/["\r\n]/g, "_") : null;
+  const filename = safeName ? `${safeName}.gpx` : `canyonnote-${data.trip_date ?? tripId}.gpx`;
+
+  // Use RFC 5987 encoding for UTF-8 filenames (handles Chinese characters and spaces)
+  const encodedFilename = encodeURIComponent(filename);
 
   return new NextResponse(data.gpx_data, {
     status: 200,
     headers: {
       "Content-Type": "application/gpx+xml",
-      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Content-Disposition": `attachment; filename="gpx.gpx"; filename*=UTF-8''${encodedFilename}`,
       "Cache-Control": "public, max-age=3600",
     },
   });
