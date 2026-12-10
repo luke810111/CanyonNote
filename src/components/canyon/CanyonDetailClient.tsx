@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { TripReport, TripMediaItem, CanyonSummaryFacts as SummaryFactsType } from "@/types/canyon";
 import CanyonSummaryFacts from "@/components/canyon/CanyonSummaryFacts";
-import MediaLightbox from "@/components/canyon/MediaLightbox";
+import MediaViewer from "@/components/canyon/MediaViewer";
 import TripMediaGallery from "@/components/canyon/TripMediaGallery";
 import TripReportList from "@/components/canyon/TripReportList";
 import WaypointManager, { type WaypointItem } from "@/components/canyon/WaypointManager";
@@ -45,7 +45,7 @@ interface CanyonDetailClientProps {
 
 export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId, waypoints, canyon, currentUserId }: CanyonDetailClientProps) {
   const [selectedTripId, setSelectedTripId] = useState<string>(trips[0]?.id ?? "");
-  const [lightboxId, setLightboxId] = useState<string | null>(null);
+  const [viewerMediaId, setViewerMediaId] = useState<string | null>(null);
   const [focusPoint, setFocusPoint] = useState<{ lat: number; lng: number } | null>(null);
 
   const selectedTrip = trips.find((t) => t.id === selectedTripId) ?? trips[0] ?? null;
@@ -53,25 +53,16 @@ export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId,
     () => mediaByTripId[selectedTripId] ?? [],
     [mediaByTripId, selectedTripId],
   );
-  const photoItems = useMemo(() => tripMedia.filter((item) => item.media_type === "photo"), [tripMedia]);
 
-  // Media is per-trip; clear any open lightbox/focus when switching trip reports.
+  // Media is per-trip; clear any open viewer/focus when switching trip reports.
   useEffect(() => {
-    setLightboxId(null);
+    setViewerMediaId(null);
     setFocusPoint(null);
   }, [selectedTripId]);
 
   function handleSelectMedia(item: TripMediaItem) {
     setFocusPoint({ lat: item.lat, lng: item.lng });
-
-    if (item.media_type === "video") {
-      if (item.external_url) {
-        window.open(item.external_url, "_blank", "noopener,noreferrer");
-      }
-      return;
-    }
-
-    setLightboxId(item.id);
+    setViewerMediaId(item.id);
   }
   const hasMap = Boolean(selectedTrip?.gpx_data);
   const currentParkingLat = selectedTrip?.parking_lat ?? canyon.parking_lat;
@@ -113,6 +104,7 @@ export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId,
                 media_type: item.media_type,
               }))}
               focusPoint={focusPoint}
+              activeMediaId={viewerMediaId}
               onMediaMarkerClick={(id) => {
                 const item = tripMedia.find((m) => m.id === id);
                 if (item) handleSelectMedia(item);
@@ -200,7 +192,7 @@ export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId,
 
         <TripMediaGallery
           items={tripMedia}
-          selectedId={lightboxId}
+          selectedId={viewerMediaId}
           onSelect={handleSelectMedia}
         />
 
@@ -219,13 +211,13 @@ export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId,
         />
       </div>
 
-      {lightboxId && (
-        <MediaLightbox
-          items={photoItems}
-          activeId={lightboxId}
-          onClose={() => setLightboxId(null)}
+      {viewerMediaId && (
+        <MediaViewer
+          items={tripMedia}
+          activeId={viewerMediaId}
+          onClose={() => setViewerMediaId(null)}
           onNavigate={(id) => {
-            setLightboxId(id);
+            setViewerMediaId(id);
             const item = tripMedia.find((m) => m.id === id);
             if (item) setFocusPoint({ lat: item.lat, lng: item.lng });
           }}

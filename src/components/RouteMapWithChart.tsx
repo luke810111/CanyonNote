@@ -34,6 +34,7 @@ interface RouteMapWithChartProps {
   waypoints?: Array<{ id: string; lat: number; lng: number; type: string; name: string | null }>;
   media?: Array<{ id: string; lat: number; lng: number; media_type: "photo" | "video" }>;
   onMediaMarkerClick?: (id: string) => void;
+  activeMediaId?: string | null;
   focusPoint?: { lat: number; lng: number } | null;
 }
 
@@ -47,6 +48,7 @@ export default function RouteMapWithChart({
   waypoints,
   media,
   onMediaMarkerClick,
+  activeMediaId,
   focusPoint,
 }: RouteMapWithChartProps) {
   const [hoveredPoint, setHoveredPoint] = useState<HoverPoint | null>(null);
@@ -89,6 +91,7 @@ export default function RouteMapWithChart({
         waypoints={waypoints}
         media={media}
         onMediaMarkerClick={onMediaMarkerClick}
+        activeMediaId={activeMediaId}
         focusPoint={focusPoint}
       />
 

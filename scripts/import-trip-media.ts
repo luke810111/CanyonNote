@@ -18,7 +18,12 @@
  *     --canyon-name "肯都爾溪" \
  *     --region "台東" \
  *     [--river-system "..."] [--description "..."] [--canyon-slug "..."] \
- *     [--owner-email "luke810111@gmail.com"] [--dry-run]
+ *     [--owner-email "luke810111@gmail.com"] [--resize-width 1920] [--dry-run]
+ *
+ * To re-compress/re-upload photos that were already imported (e.g. after
+ * raising --resize-width), add --reupload-existing. This overwrites the
+ * Storage object in place — it does NOT touch the media row (published
+ * state, caption, etc. are preserved) and never touches videos.
  */
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync, readdirSync } from "fs";
@@ -75,6 +80,8 @@ const region = getArg("region");
 const riverSystem = getArg("river-system") ?? null;
 const description = getArg("description") ?? null;
 const canyonSlugArg = getArg("canyon-slug");
+const resizeWidth = Number(getArg("resize-width")) || 1920;
+const reuploadExisting = process.argv.includes("--reupload-existing");
 
 if (!gpxPath || !mediaDir || !canyonName || !region) {
   console.error(
@@ -204,21 +211,45 @@ async function main() {
   }
 
   let imported = 0;
+  let reuploaded = 0;
   let skippedDuplicate = 0;
   let skippedUnparsed = 0;
   let skippedOutOfRange = 0;
   let failed = 0;
 
   for (const filename of files) {
-    if (alreadyImported.has(filename)) {
-      skippedDuplicate++;
-      continue;
-    }
-
     const parsed = parsePixelFilename(filename);
     if (!parsed) {
       console.warn(`  ⚠ unrecognized filename pattern, skipping: ${filename}`);
       skippedUnparsed++;
+      continue;
+    }
+
+    if (alreadyImported.has(filename)) {
+      if (reuploadExisting && parsed.mediaType === "photo" && !dryRun) {
+        try {
+          const srcPath = path.join(mediaDir!, filename);
+          const compressed = await sharp(srcPath)
+            .rotate()
+            .resize({ width: resizeWidth, withoutEnlargement: true })
+            .jpeg({ quality: 82 })
+            .toBuffer();
+
+          const storageKey = `${tripReportId}/${filename.replace(/\.[^.]+$/, ".jpg")}`;
+          const { error: uploadError } = await supabase.storage
+            .from(STORAGE_BUCKET)
+            .upload(storageKey, compressed, { contentType: "image/jpeg", upsert: true });
+
+          if (uploadError) throw uploadError;
+          reuploaded++;
+          console.log(`  ↻ re-uploaded at ${resizeWidth}px: ${filename}`);
+        } catch (err) {
+          console.error(`  ✗ re-upload failed for ${filename}:`, err);
+          failed++;
+        }
+      } else {
+        skippedDuplicate++;
+      }
       continue;
     }
 
@@ -245,8 +276,8 @@ async function main() {
         const srcPath = path.join(mediaDir!, filename);
         const compressed = await sharp(srcPath)
           .rotate() // respect EXIF orientation before stripping metadata
-          .resize({ width: 1920, withoutEnlargement: true })
-          .jpeg({ quality: 80 })
+          .resize({ width: resizeWidth, withoutEnlargement: true })
+          .jpeg({ quality: 82 })
           .toBuffer();
 
         const storageKey = `${tripReportId}/${filename.replace(/\.[^.]+$/, ".jpg")}`;
@@ -282,6 +313,10 @@ async function main() {
     }
 
     imported++;
+  }
+
+  if (reuploaded > 0) {
+    console.log(`Re-uploaded ${reuploaded} existing photo(s) at ${resizeWidth}px.`);
   }
 
   console.log(

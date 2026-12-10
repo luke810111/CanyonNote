@@ -36,13 +36,18 @@ function makeCanyoneerIcon() {
 
 // ── Media (photo/video) icon ────────────────────────────────────────────────
 
-function makeMediaIcon(mediaType: "photo" | "video") {
+function makeMediaIcon(mediaType: "photo" | "video", active: boolean) {
   const emoji = mediaType === "video" ? "🎬" : "📷";
+  const size = active ? 30 : 22;
+  const fontSize = active ? 20 : 16;
+  const ring = active
+    ? "box-shadow:0 0 0 3px #FF6B35, 0 2px 8px rgba(0,0,0,0.5);background:rgba(255,255,255,0.9);"
+    : "filter:drop-shadow(0 1px 2px rgba(0,0,0,0.45));";
   return L.divIcon({
-    html: `<div style="font-size:18px;line-height:1;user-select:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.45));">${emoji}</div>`,
+    html: `<div style="width:${size}px;height:${size}px;border-radius:999px;display:flex;align-items:center;justify-content:center;line-height:1;user-select:none;${ring}"><span style="font-size:${fontSize}px;">${emoji}</span></div>`,
     className: "",
-    iconSize: [22, 22],
-    iconAnchor: [11, 20],
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size],
   });
 }
 
@@ -88,6 +93,8 @@ interface CanyonMapProps {
     media_type: "photo" | "video";
   }>;
   onMediaMarkerClick?: (id: string) => void;
+  /** Media id currently open in the viewer — its marker is drawn highlighted. */
+  activeMediaId?: string | null;
   /** When set, the map flies to this position (e.g. a gallery thumbnail was clicked). */
   focusPoint?: { lat: number; lng: number } | null;
 }
@@ -102,6 +109,7 @@ export default function MapContainer({
   waypoints = [],
   media = [],
   onMediaMarkerClick,
+  activeMediaId,
   focusPoint,
 }: CanyonMapProps) {
   const tileConfig = TILE_LAYERS[tileLayerId ?? DEFAULT_TILE_LAYER];
@@ -134,8 +142,6 @@ export default function MapContainer({
 
   // Create canyoneer icon once
   const canyoneerIcon = useMemo(() => makeCanyoneerIcon(), []);
-  const photoIcon = useMemo(() => makeMediaIcon("photo"), []);
-  const videoIcon = useMemo(() => makeMediaIcon("video"), []);
 
   return (
     <LeafletMapContainer
@@ -191,17 +197,20 @@ export default function MapContainer({
         </Marker>
       ))}
 
-      {media.map((item) => (
-        <Marker
-          key={item.id}
-          position={[item.lat, item.lng]}
-          icon={item.media_type === "video" ? videoIcon : photoIcon}
-          zIndexOffset={600}
-          eventHandlers={{
-            click: () => onMediaMarkerClick?.(item.id),
-          }}
-        />
-      ))}
+      {media.map((item) => {
+        const isActive = item.id === activeMediaId;
+        return (
+          <Marker
+            key={item.id}
+            position={[item.lat, item.lng]}
+            icon={makeMediaIcon(item.media_type, isActive)}
+            zIndexOffset={isActive ? 700 : 600}
+            eventHandlers={{
+              click: () => onMediaMarkerClick?.(item.id),
+            }}
+          />
+        );
+      })}
     </LeafletMapContainer>
   );
 }
