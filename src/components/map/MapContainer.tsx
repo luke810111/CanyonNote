@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo } from "react";
 import L from "leaflet";
-import { MapContainer as LeafletMapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
+import { MapContainer as LeafletMapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 import type { LatLngBoundsExpression } from "leaflet";
 
-import { gpxToGeoJson } from "@/lib/gpx";
+import { gpxToGeoJson, parseGpxWaypoints } from "@/lib/gpx";
 import { TILE_LAYERS, DEFAULT_TILE_LAYER, type TileLayerId } from "@/lib/tile-layers";
 
 // ── Canyoneering marker icon ───────────────────────────────────────────────
@@ -48,6 +48,24 @@ function makeMediaIcon(mediaType: "photo" | "video", active: boolean) {
     className: "",
     iconSize: [size, size],
     iconAnchor: [size / 2, size],
+  });
+}
+
+// ── GPX-embedded waypoint icon (e.g. rappel points recorded in the field) ───
+
+function makeGpxWaypointIcon() {
+  return L.divIcon({
+    html: `<div style="
+      width: 9px; height: 9px;
+      background: #D92B2B;
+      border: 1.5px solid white;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.45);
+    "></div>`,
+    className: "",
+    iconSize: [9, 9],
+    iconAnchor: [4.5, 9],
   });
 }
 
@@ -140,8 +158,14 @@ export default function MapContainer({
 
   const center = lineCoordinates[0]?.[0] ?? [24.6, 121.2];
 
+  // GPX files from canyoneering GPS apps often embed their own <wpt> markers
+  // (rappel points, e.g. "11-三聯瀑 35m 15m 10m") — distinct from CanyonNote's
+  // own canyon_waypoints added via WaypointManager.
+  const gpxWaypoints = useMemo(() => parseGpxWaypoints(gpxData), [gpxData]);
+
   // Create canyoneer icon once
   const canyoneerIcon = useMemo(() => makeCanyoneerIcon(), []);
+  const gpxWaypointIcon = useMemo(() => makeGpxWaypointIcon(), []);
 
   return (
     <LeafletMapContainer
@@ -184,6 +208,27 @@ export default function MapContainer({
           zIndexOffset={1000}
         />
       ) : null}
+
+      {gpxWaypoints.map((wp, index) => (
+        <Marker
+          key={`gpx-wpt-${index}`}
+          position={[wp.lat, wp.lng]}
+          icon={gpxWaypointIcon}
+          interactive={false}
+          zIndexOffset={400}
+        >
+          {wp.name && (
+            <Tooltip
+              permanent
+              direction="right"
+              offset={[4, 0]}
+              className="!rounded !border-none !bg-white/90 !px-1.5 !py-0.5 !text-[11px] !font-semibold !text-[#1D2B1D] !shadow-sm"
+            >
+              {wp.name}
+            </Tooltip>
+          )}
+        </Marker>
+      ))}
 
       {waypoints.map((wp) => (
         <Marker

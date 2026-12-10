@@ -7,6 +7,13 @@ export interface TrackPoint {
   time: Date | null;
 }
 
+export interface GpxWaypoint {
+  lat: number;
+  lng: number;
+  ele: number | null;
+  name: string | null;
+}
+
 export interface RouteMetrics {
   distanceKm: number;
   durationMin: number;
@@ -50,6 +57,33 @@ export function parseTrackPoints(gpxData: string): TrackPoint[] {
   }
 
   return trackPoints;
+}
+
+/**
+ * Parses the GPX file's own embedded <wpt> markers (e.g. rappel points a
+ * device/app recorded in the field, like "11-三聯瀑 35m 15m 10m"). These are
+ * distinct from CanyonNote's own canyon_waypoints (added via WaypointManager).
+ */
+export function parseGpxWaypoints(gpxData: string): GpxWaypoint[] {
+  const waypoints: GpxWaypoint[] = [];
+  const wptRegex = /<wpt\s+lat="([^"]+)"\s+lon="([^"]+)">([\s\S]*?)<\/wpt>/g;
+
+  for (const match of gpxData.matchAll(wptRegex)) {
+    const lat = Number.parseFloat(match[1]);
+    const lng = Number.parseFloat(match[2]);
+    const content = match[3];
+    const eleMatch = content.match(/<ele>([^<]+)<\/ele>/);
+    const nameMatch = content.match(/<name>([\s\S]*?)<\/name>/);
+
+    waypoints.push({
+      lat,
+      lng,
+      ele: eleMatch ? Number.parseFloat(eleMatch[1]) : null,
+      name: nameMatch ? nameMatch[1].trim() : null,
+    });
+  }
+
+  return waypoints;
 }
 
 export function calculateRouteMetrics(points: TrackPoint[]): RouteMetrics {
