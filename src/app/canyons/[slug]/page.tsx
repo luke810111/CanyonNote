@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import CanyonDetailClient from "@/components/canyon/CanyonDetailClient";
 import DetailHeader from "@/components/navigation/DetailHeader";
 import { getCanyonBySlug, getProfileDisplayNames } from "@/lib/data/canyons";
+import { getPublishedMediaByTripIds } from "@/lib/data/media";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 interface PageProps {
@@ -64,6 +65,7 @@ export default async function CanyonDetailPage({ params }: PageProps) {
     ),
   ];
   const creatorNames = await getProfileDisplayNames(creatorIds);
+  const mediaByTripId = await getPublishedMediaByTripIds(trips.map((t) => t.id));
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -88,6 +90,7 @@ export default async function CanyonDetailPage({ params }: PageProps) {
         <CanyonDetailClient
           trips={trips}
           creatorNames={creatorNames}
+          mediaByTripId={mediaByTripId}
           waypoints={canyon.canyon_waypoints.map((w) => ({
             id: w.id,
             lat: w.lat,

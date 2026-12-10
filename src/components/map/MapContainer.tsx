@@ -34,6 +34,18 @@ function makeCanyoneerIcon() {
   });
 }
 
+// ── Media (photo/video) icon ────────────────────────────────────────────────
+
+function makeMediaIcon(mediaType: "photo" | "video") {
+  const emoji = mediaType === "video" ? "🎬" : "📷";
+  return L.divIcon({
+    html: `<div style="font-size:18px;line-height:1;user-select:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.45));">${emoji}</div>`,
+    className: "",
+    iconSize: [22, 22],
+    iconAnchor: [11, 20],
+  });
+}
+
 // ── Waypoint icon ──────────────────────────────────────────────────────────
 
 function makeWaypointIcon(type: string) {
@@ -69,6 +81,15 @@ interface CanyonMapProps {
     type: string;
     name: string | null;
   }>;
+  media?: Array<{
+    id: string;
+    lat: number;
+    lng: number;
+    media_type: "photo" | "video";
+  }>;
+  onMediaMarkerClick?: (id: string) => void;
+  /** When set, the map flies to this position (e.g. a gallery thumbnail was clicked). */
+  focusPoint?: { lat: number; lng: number } | null;
 }
 
 export default function MapContainer({
@@ -79,6 +100,9 @@ export default function MapContainer({
   hoveredPoint,
   tileLayerId,
   waypoints = [],
+  media = [],
+  onMediaMarkerClick,
+  focusPoint,
 }: CanyonMapProps) {
   const tileConfig = TILE_LAYERS[tileLayerId ?? DEFAULT_TILE_LAYER];
   const lineCoordinates = useMemo<[number, number][][]>(() => {
@@ -110,6 +134,8 @@ export default function MapContainer({
 
   // Create canyoneer icon once
   const canyoneerIcon = useMemo(() => makeCanyoneerIcon(), []);
+  const photoIcon = useMemo(() => makeMediaIcon("photo"), []);
+  const videoIcon = useMemo(() => makeMediaIcon("video"), []);
 
   return (
     <LeafletMapContainer
@@ -142,6 +168,8 @@ export default function MapContainer({
 
       {bounds ? <FitBounds bounds={bounds} /> : null}
 
+      {focusPoint ? <FlyToFocus point={focusPoint} /> : null}
+
       {hoveredPoint ? (
         <Marker
           position={[hoveredPoint.lat, hoveredPoint.lng]}
@@ -162,6 +190,18 @@ export default function MapContainer({
           {wp.name && <Popup>{wp.name}</Popup>}
         </Marker>
       ))}
+
+      {media.map((item) => (
+        <Marker
+          key={item.id}
+          position={[item.lat, item.lng]}
+          icon={item.media_type === "video" ? videoIcon : photoIcon}
+          zIndexOffset={600}
+          eventHandlers={{
+            click: () => onMediaMarkerClick?.(item.id),
+          }}
+        />
+      ))}
     </LeafletMapContainer>
   );
 }
@@ -172,6 +212,17 @@ function FitBounds({ bounds }: { bounds: LatLngBoundsExpression }) {
   useEffect(() => {
     map.fitBounds(bounds, { padding: [24, 24] });
   }, [map, bounds]);
+
+  return null;
+}
+
+function FlyToFocus({ point }: { point: { lat: number; lng: number } }) {
+  const map = useMap();
+
+  useEffect(() => {
+    map.flyTo([point.lat, point.lng], Math.max(map.getZoom(), 16), { duration: 0.6 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [point.lat, point.lng]);
 
   return null;
 }

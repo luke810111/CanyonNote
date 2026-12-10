@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import type { TripReport, CanyonSummaryFacts as SummaryFactsType } from "@/types/canyon";
+import type { TripReport, TripMediaItem, CanyonSummaryFacts as SummaryFactsType } from "@/types/canyon";
 import CanyonSummaryFacts from "@/components/canyon/CanyonSummaryFacts";
+import MediaLightbox from "@/components/canyon/MediaLightbox";
+import TripMediaGallery from "@/components/canyon/TripMediaGallery";
 import TripReportList from "@/components/canyon/TripReportList";
 import WaypointManager, { type WaypointItem } from "@/components/canyon/WaypointManager";
 
@@ -35,15 +37,42 @@ interface CanyonInfo {
 interface CanyonDetailClientProps {
   trips: TripReport[];
   creatorNames: Record<string, string | null>;
+  mediaByTripId: Record<string, TripMediaItem[]>;
   waypoints: WaypointItem[];
   canyon: CanyonInfo;
   currentUserId: string | null;
 }
 
-export default function CanyonDetailClient({ trips, creatorNames, waypoints, canyon, currentUserId }: CanyonDetailClientProps) {
+export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId, waypoints, canyon, currentUserId }: CanyonDetailClientProps) {
   const [selectedTripId, setSelectedTripId] = useState<string>(trips[0]?.id ?? "");
+  const [lightboxId, setLightboxId] = useState<string | null>(null);
+  const [focusPoint, setFocusPoint] = useState<{ lat: number; lng: number } | null>(null);
 
   const selectedTrip = trips.find((t) => t.id === selectedTripId) ?? trips[0] ?? null;
+  const tripMedia = useMemo(
+    () => mediaByTripId[selectedTripId] ?? [],
+    [mediaByTripId, selectedTripId],
+  );
+  const photoItems = useMemo(() => tripMedia.filter((item) => item.media_type === "photo"), [tripMedia]);
+
+  // Media is per-trip; clear any open lightbox/focus when switching trip reports.
+  useEffect(() => {
+    setLightboxId(null);
+    setFocusPoint(null);
+  }, [selectedTripId]);
+
+  function handleSelectMedia(item: TripMediaItem) {
+    setFocusPoint({ lat: item.lat, lng: item.lng });
+
+    if (item.media_type === "video") {
+      if (item.external_url) {
+        window.open(item.external_url, "_blank", "noopener,noreferrer");
+      }
+      return;
+    }
+
+    setLightboxId(item.id);
+  }
   const hasMap = Boolean(selectedTrip?.gpx_data);
   const currentParkingLat = selectedTrip?.parking_lat ?? canyon.parking_lat;
   const currentParkingLng = selectedTrip?.parking_lng ?? canyon.parking_lng;
@@ -77,6 +106,17 @@ export default function CanyonDetailClient({ trips, creatorNames, waypoints, can
               gpxData={selectedTrip!.gpx_data!}
               color="#FF6B35"
               waypoints={[...waypoints, ...currentLocationMarkers]}
+              media={tripMedia.map((item) => ({
+                id: item.id,
+                lat: item.lat,
+                lng: item.lng,
+                media_type: item.media_type,
+              }))}
+              focusPoint={focusPoint}
+              onMediaMarkerClick={(id) => {
+                const item = tripMedia.find((m) => m.id === id);
+                if (item) handleSelectMedia(item);
+              }}
             />
           </div>
         </div>
@@ -158,6 +198,12 @@ export default function CanyonDetailClient({ trips, creatorNames, waypoints, can
           )}
         </div>
 
+        <TripMediaGallery
+          items={tripMedia}
+          selectedId={lightboxId}
+          onSelect={handleSelectMedia}
+        />
+
         <TripReportList
           trips={trips}
           selectedTripId={selectedTripId}
@@ -172,6 +218,19 @@ export default function CanyonDetailClient({ trips, creatorNames, waypoints, can
           currentUserId={currentUserId}
         />
       </div>
+
+      {lightboxId && (
+        <MediaLightbox
+          items={photoItems}
+          activeId={lightboxId}
+          onClose={() => setLightboxId(null)}
+          onNavigate={(id) => {
+            setLightboxId(id);
+            const item = tripMedia.find((m) => m.id === id);
+            if (item) setFocusPoint({ lat: item.lat, lng: item.lng });
+          }}
+        />
+      )}
     </div>
   );
 }

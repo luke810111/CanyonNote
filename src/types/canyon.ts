@@ -8,6 +8,20 @@ export type TripReportWithProfile = TripReport & {
 export type CanyonWaypoint = Database["public"]["Tables"]["canyon_waypoints"]["Row"];
 export type TripAnnotation = Database["public"]["Tables"]["trip_annotations"]["Row"];
 
+/** A published photo/video, time-matched to a point along a trip's GPX track. */
+export interface TripMediaItem {
+    id: string;
+    media_type: "photo" | "video";
+    lat: number;
+    lng: number;
+    taken_at: string | null;
+    /** Public Supabase Storage URL — set for photos only. */
+    file_url: string | null;
+    /** Google Drive share link — set for videos only. */
+    external_url: string | null;
+    caption: string | null;
+}
+
 export interface CanyonWithLatestTrip {
     id: string;
     slug: string;

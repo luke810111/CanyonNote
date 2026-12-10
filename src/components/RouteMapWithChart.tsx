@@ -32,13 +32,23 @@ interface RouteMapWithChartProps {
   gpxData: string;
   color?: string;
   waypoints?: Array<{ id: string; lat: number; lng: number; type: string; name: string | null }>;
+  media?: Array<{ id: string; lat: number; lng: number; media_type: "photo" | "video" }>;
+  onMediaMarkerClick?: (id: string) => void;
+  focusPoint?: { lat: number; lng: number } | null;
 }
 
 // Total chart panel height = chart body + fold handle (32px)
 const DESKTOP_CHART_BODY_HEIGHT = 255;
 const MOBILE_CHART_BODY_HEIGHT = 196;
 
-export default function RouteMapWithChart({ gpxData, color = "#FF6B35", waypoints }: RouteMapWithChartProps) {
+export default function RouteMapWithChart({
+  gpxData,
+  color = "#FF6B35",
+  waypoints,
+  media,
+  onMediaMarkerClick,
+  focusPoint,
+}: RouteMapWithChartProps) {
   const [hoveredPoint, setHoveredPoint] = useState<HoverPoint | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [folded, setFolded] = useState(true);
@@ -77,6 +87,9 @@ export default function RouteMapWithChart({ gpxData, color = "#FF6B35", waypoint
         hoveredPoint={hoveredPoint}
         tileLayerId={tileLayerId}
         waypoints={waypoints}
+        media={media}
+        onMediaMarkerClick={onMediaMarkerClick}
+        focusPoint={focusPoint}
       />
 
       {/* Floating map layer switcher — top left, offset to clear Leaflet zoom control */}
