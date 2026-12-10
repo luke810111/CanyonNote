@@ -86,7 +86,7 @@ export default async function CanyonDetailPage({ params }: PageProps) {
         }
       />
 
-      <main className="mx-auto w-full max-w-[1440px] px-0 pb-10 md:px-6">
+      <main className="mx-auto w-full max-w-[1800px] px-0 pb-10 md:px-6">
         <CanyonDetailClient
           trips={trips}
           creatorNames={creatorNames}
