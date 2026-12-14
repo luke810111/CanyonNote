@@ -6,7 +6,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # CanyonNote — 工地現場手冊
 
-溯溪與溪降個人探訪紀錄平台（活動分類尚未發布）。Next.js 15 + Supabase + Leaflet。
+溯溪與溪降個人探訪紀錄平台，版本 v1.7.0.0（正式部署另行驗證）。Next.js 15 + Supabase + Leaflet。
 本檔案供**所有在此專案目錄工作的 Agent** 閱讀（包括 WorkTree 沙盒）。
 
 產品規格與功能邊界請見職位說明書：`C:\projects\Agent\CanyonNote\AGENTS.md`
@@ -141,14 +141,15 @@ components/map/DynamicMap.tsx           ← dynamic(() => import('./MapContainer
 
 ## 資料模型（快速參考）
 
-### 開發中：個人紀錄活動分類（未發布）
+### V1.7.0.0：個人紀錄活動分類
 
 - 每筆 `trip_reports.activity_type` 手動選擇溯溪／溪降／混合；使用者已確認既有紀錄全補溪降。
 - 2026-12-15 使用者確認後，已備份正式 public schema/data、套用並登記 migration `20261214010000`；10 筆既有紀錄全補溪降，10 條溪谷／32 筆媒體保留，勿重跑。備份詳見 `docs/trip-activities.md`。
 - 首頁依活動篩選實際探訪與 GPX；摘要只顯示所選單筆紀錄，不混算不同走法的難度與統計。
 - 新紀錄維持 timestamped GPX-first；分級選填，不從 GPX 推定難度。溯溪／混合不直接套用溪降分級。
-- 84 項單元測試、型別檢查、正式 build 與 9 項隔離 Playwright 通過（localhost:3100、fixture Auth）；正式 migration 後 localhost:3000 桌機／手機公開 smoke 通過，仍未驗證繼承真實登入的新增／編輯，也未部署網站程式。
-- 正式版號仍為 V1.6.0.0；程式保存在工作分支，未合併 main／部署。工作分支推送不等於發布；發布順序與限制見 `docs/trip-activities.md`。AI 分級知識與問答留待後續階段。
+- 自動化證據：84 項單元測試、型別檢查、正式 build、9 項隔離 Playwright（localhost:3100、fixture Auth）及 localhost:3000 桌機／手機公開 smoke 通過；不代表代理親自繼承真實登入或完整既有 E2E 全綠。
+- 2026-12-15 使用者回報真實帳號新增／編輯、管理員審核與兩支 Drive 影片手動驗收通過（環境未指明），並確認 v1.7.0.0 合併 main。此為使用者回報，不是自動播放測試通過；正式部署／rollout 另行驗證。
+- 版號只認 `src/lib/app-version.ts` 的 v1.7.0.0；發布順序與限制見 `docs/trip-activities.md`。AI 分級知識與問答留待後續階段。
 - 2026-12-15 碧綠溪行程媒體資料維護：已公開 39 張照片＋2 支 Drive 影片；第二支依使用者指示採起拍時間插值推估，caption 記錄 GPX 500 秒間隔，不是逐秒同步。另 2 張照片未定位；原 GPX、其他行程媒體不變。localhost:3000 桌機／手機顯示與連結檢查通過；自動測試未確認 Drive 實際播放。影片說明與另開 Drive 連結的程式尚未部署；備份與完整限制見 `docs/trip-activities.md`。
 
 6 張表，完整定義見 `supabase/migrations/` 和 `types/database.types.ts`：
@@ -166,7 +167,7 @@ components/map/DynamicMap.tsx           ← dynamic(() => import('./MapContainer
 - 已發布 schema：一般路線資料匿名可讀，`media` 僅公開 published 列；公開照片 bucket 不保證草稿檔案私密。
 - 登入者只能寫/改/刪自己 `created_by` 的資料
 - `trip_annotations` 和 `media` 的權限由父級 `trip_report.created_by` 決定
-- 工作分支 `feature/route-name-review` 新增 `route_administrators`、`canyons.review_status` 與管理員 RPC；2026-12-14 已套用正式 migration 並指定唯一管理員，但網站程式尚未合併 main／部署，不能把工作分支推送視為已發布。
+- v1.7.0.0 新增 `route_administrators`、`canyons.review_status` 與管理員 RPC；2026-12-14 已套用正式 migration 並指定唯一管理員。原開發分支為 `feature/route-name-review`；不得把 Git 合併／推送視為正式部署驗證。
 - 套用路線審核 migration 後：新溪谷 pending、既有溪谷 approved；未核准資料僅投稿者與管理員可讀，正式路線名稱只有管理員能改。公開標題使用正式名稱與日期，不使用 GPX `<name>`。改名保留 slug。
 - 部署／隔離 SQL 與 Playwright 測試流程見 `docs/route-name-review.md`。
 

@@ -1,4 +1,4 @@
-# Personal trip activities — unpublished
+# Personal trip activities — v1.7.0.0
 
 ## Scope and confirmed decisions
 
@@ -39,11 +39,12 @@
 - `supabase/migrations/20261214010000_trip_activity_type.sql`
 - `src/lib/trips/`: activity labels, definitions, single-trip summary, edit-track
   compatibility.
-- Existing route migration overlay in `src/lib/routes/schema.ts` includes the
-  activity column; the generated baseline was not hand-edited. Regenerate
-  database types from the actual target schema as part of release preparation.
-- No published version increment: `src/lib/app-version.ts` remains the release
-  source of truth. Activity and route-name review integration share
+- Database types were regenerated from the actual target schema with
+  `supabase gen types --remote --schema public,graphql_public`; repository content
+  matches the generator output (BOM/newlines normalized). `src/lib/routes/schema.ts`
+  only narrows the checked review-status text column.
+- `src/lib/app-version.ts` is the release source of truth: `v1.7.0.0`.
+  Activity and route-name review integration share
   `feature/route-name-review`; keep unrelated pre-existing work out of commits.
 
 ## Validation
@@ -67,6 +68,14 @@
   filters and selected-trip detail summaries, no page errors or page overflow.
   The service was not stopped or repointed. Inherited real-session owner
   acceptance, full legacy E2E and production app deployment remain unverified.
+- On 2026-12-15 the user reported manual acceptance of real-account
+  create/edit/admin review and both Drive videos, and approved v1.7.0.0/main
+  integration. The environment was not specified. This is user-reported
+  acceptance, not agent-observed inherited login, automated playback success,
+  or production rollout verification.
+- Release preflight confirmed both required production migrations registered,
+  11 canyons / 11 trips / 73 media, no null activity rows and one administrator.
+  These are a later snapshot than the original 10-trip backfill below.
 
 ## Production database update — 2026-12-15
 
@@ -92,24 +101,24 @@
   directory record the actual localhost:3000 public smoke. Authenticated
   create/edit against the production account was not performed.
 
-## Remaining app release gates
+## Deployment checklist
 
-1. Review and finish the integrated route-name review acceptance before
-   publishing this feature. Preserve unrelated uncommitted work.
+1. User-reported functional acceptance is recorded above. Verify actual
+   production admin/owner rollout after deployment; preserve unrelated work.
 2. Public schema/data backup and activity migration are complete as recorded
    above; do not reapply. Older clients can write null during rollout; review
    such rows rather than silently guessing.
 3. Recheck schema/data and migration history when preparing app deployment;
    retain backups and verify any intervening old-client submissions.
-4. Regenerate types, deploy the application and invalidate affected caches.
+4. Types have been regenerated for v1.7.0.0. Deploy the application and
+   invalidate affected caches.
    New application queries require the column, so do not deploy app first.
 5. Public localhost:3000 desktop/mobile smoke is complete. Still verify with
    inherited real browser login, then verify the production owner flow and
    deployed public pages. No test emails or artificial identities against
    production Auth.
-6. Before a release merge/push, synchronize a confirmed release number,
-   task/event notes and the project version table. An explicitly authorized
-   working-branch push after checks is not a release, main merge or deployment.
+6. Release number v1.7.0.0 and its task/event/version records must be synchronized
+   with the main integration. Git merge/push alone is not deployment verification.
 
 ## Trip media maintenance — 2026-12-15
 
@@ -131,15 +140,15 @@
 - Scoped prewrite JSON backups, manifest, publication SQL/IDs, source/compressed
   photo checksums and verification receipts are in
   `C:\Users\LKK\AppData\Local\Temp\opencode\bilu-media-20261215`.
-- Working-branch `MediaViewer.tsx` displays video captions and a direct Drive
-  fallback link. These code changes have not been merged to main or deployed;
-  a working-branch commit/push does not change that release status.
+- v1.7.0.0 `MediaViewer.tsx` displays video captions and a direct Drive fallback
+  link. Verify deployment separately from source merge/push.
 - 84 unit tests, type checking and production build passed. localhost:3000
   desktop/mobile Playwright confirmed 41 entries, correct iframe/fallback URLs,
   photo open/close, estimated-position note, no page errors or mobile overflow.
-  **Actual Drive playback remains unverified**: automated nested-player
-  progress stayed at zero. This is not proof of a permission or Drive failure.
-  Manual playback verification is still required.
+  **Automated Drive playback remains unverified**: nested-player progress stayed
+  at zero. This is not proof of a permission or Drive failure. The user later
+  reported manual playback success (environment unspecified); production rollout
+  playback must still be verified separately.
 
 ## Later phase
 

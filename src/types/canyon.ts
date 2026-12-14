@@ -1,8 +1,7 @@
 import type { Database } from "@/types/database.types";
-import type { ReviewDatabase } from "@/lib/routes/schema";
 
 export type Canyon = Database["public"]["Tables"]["canyons"]["Row"];
-export type TripReport = ReviewDatabase["public"]["Tables"]["trip_reports"]["Row"];
+export type TripReport = Database["public"]["Tables"]["trip_reports"]["Row"];
 export type TripReportWithProfile = TripReport & {
   profiles: { display_name: string | null } | null;
 };
