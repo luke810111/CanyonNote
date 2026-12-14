@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo } from "react";
 import L from "leaflet";
-import { MapContainer as LeafletMapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
+import { MapContainer as LeafletMapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 import type { LatLngBoundsExpression } from "leaflet";
 
-import { gpxToGeoJson } from "@/lib/gpx";
+import { gpxToGeoJson, parseGpxWaypoints } from "@/lib/gpx";
 import { TILE_LAYERS, DEFAULT_TILE_LAYER, type TileLayerId } from "@/lib/tile-layers";
 
 // ── Canyoneering marker icon ───────────────────────────────────────────────
@@ -31,6 +31,41 @@ function makeCanyoneerIcon() {
     className: "",
     iconSize: [24, 28],
     iconAnchor: [12, 14],
+  });
+}
+
+// ── Media (photo/video) icon ────────────────────────────────────────────────
+
+function makeMediaIcon(mediaType: "photo" | "video", active: boolean) {
+  const emoji = mediaType === "video" ? "🎬" : "📷";
+  const size = active ? 30 : 22;
+  const fontSize = active ? 20 : 16;
+  const ring = active
+    ? "box-shadow:0 0 0 3px #FF6B35, 0 2px 8px rgba(0,0,0,0.5);background:rgba(255,255,255,0.9);"
+    : "filter:drop-shadow(0 1px 2px rgba(0,0,0,0.45));";
+  return L.divIcon({
+    html: `<div style="width:${size}px;height:${size}px;border-radius:999px;display:flex;align-items:center;justify-content:center;line-height:1;user-select:none;${ring}"><span style="font-size:${fontSize}px;">${emoji}</span></div>`,
+    className: "",
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size],
+  });
+}
+
+// ── GPX-embedded waypoint icon (e.g. rappel points recorded in the field) ───
+
+function makeGpxWaypointIcon() {
+  return L.divIcon({
+    html: `<div style="
+      width: 9px; height: 9px;
+      background: #D92B2B;
+      border: 1.5px solid white;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.45);
+    "></div>`,
+    className: "",
+    iconSize: [9, 9],
+    iconAnchor: [4.5, 9],
   });
 }
 
@@ -69,6 +104,17 @@ interface CanyonMapProps {
     type: string;
     name: string | null;
   }>;
+  media?: Array<{
+    id: string;
+    lat: number;
+    lng: number;
+    media_type: "photo" | "video";
+  }>;
+  onMediaMarkerClick?: (id: string) => void;
+  /** Media id currently open in the viewer — its marker is drawn highlighted. */
+  activeMediaId?: string | null;
+  /** When set, the map flies to this position (e.g. a gallery thumbnail was clicked). */
+  focusPoint?: { lat: number; lng: number } | null;
 }
 
 export default function MapContainer({
@@ -79,6 +125,10 @@ export default function MapContainer({
   hoveredPoint,
   tileLayerId,
   waypoints = [],
+  media = [],
+  onMediaMarkerClick,
+  activeMediaId,
+  focusPoint,
 }: CanyonMapProps) {
   const tileConfig = TILE_LAYERS[tileLayerId ?? DEFAULT_TILE_LAYER];
   const lineCoordinates = useMemo<[number, number][][]>(() => {
@@ -108,8 +158,14 @@ export default function MapContainer({
 
   const center = lineCoordinates[0]?.[0] ?? [24.6, 121.2];
 
+  // GPX files from canyoneering GPS apps often embed their own <wpt> markers
+  // (rappel points, e.g. "11-三聯瀑 35m 15m 10m") — distinct from CanyonNote's
+  // own canyon_waypoints added via WaypointManager.
+  const gpxWaypoints = useMemo(() => parseGpxWaypoints(gpxData), [gpxData]);
+
   // Create canyoneer icon once
   const canyoneerIcon = useMemo(() => makeCanyoneerIcon(), []);
+  const gpxWaypointIcon = useMemo(() => makeGpxWaypointIcon(), []);
 
   return (
     <LeafletMapContainer
@@ -142,6 +198,8 @@ export default function MapContainer({
 
       {bounds ? <FitBounds bounds={bounds} /> : null}
 
+      {focusPoint ? <FlyToFocus point={focusPoint} /> : null}
+
       {hoveredPoint ? (
         <Marker
           position={[hoveredPoint.lat, hoveredPoint.lng]}
@@ -150,6 +208,27 @@ export default function MapContainer({
           zIndexOffset={1000}
         />
       ) : null}
+
+      {gpxWaypoints.map((wp, index) => (
+        <Marker
+          key={`gpx-wpt-${index}`}
+          position={[wp.lat, wp.lng]}
+          icon={gpxWaypointIcon}
+          interactive={false}
+          zIndexOffset={400}
+        >
+          {wp.name && (
+            <Tooltip
+              permanent
+              direction="right"
+              offset={[4, 0]}
+              className="!rounded !border-none !bg-white/90 !px-1.5 !py-0.5 !text-[11px] !font-semibold !text-[#1D2B1D] !shadow-sm"
+            >
+              {wp.name}
+            </Tooltip>
+          )}
+        </Marker>
+      ))}
 
       {waypoints.map((wp) => (
         <Marker
@@ -162,6 +241,21 @@ export default function MapContainer({
           {wp.name && <Popup>{wp.name}</Popup>}
         </Marker>
       ))}
+
+      {media.map((item) => {
+        const isActive = item.id === activeMediaId;
+        return (
+          <Marker
+            key={item.id}
+            position={[item.lat, item.lng]}
+            icon={makeMediaIcon(item.media_type, isActive)}
+            zIndexOffset={isActive ? 700 : 600}
+            eventHandlers={{
+              click: () => onMediaMarkerClick?.(item.id),
+            }}
+          />
+        );
+      })}
     </LeafletMapContainer>
   );
 }
@@ -172,6 +266,17 @@ function FitBounds({ bounds }: { bounds: LatLngBoundsExpression }) {
   useEffect(() => {
     map.fitBounds(bounds, { padding: [24, 24] });
   }, [map, bounds]);
+
+  return null;
+}
+
+function FlyToFocus({ point }: { point: { lat: number; lng: number } }) {
+  const map = useMap();
+
+  useEffect(() => {
+    map.flyTo([point.lat, point.lng], Math.max(map.getZoom(), 16), { duration: 0.6 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [point.lat, point.lng]);
 
   return null;
 }

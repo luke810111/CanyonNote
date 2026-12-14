@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import type { TripReport, CanyonSummaryFacts as SummaryFactsType } from "@/types/canyon";
+import type { TripReport, TripMediaItem, CanyonSummaryFacts as SummaryFactsType } from "@/types/canyon";
 import CanyonSummaryFacts from "@/components/canyon/CanyonSummaryFacts";
+import MediaViewer from "@/components/canyon/MediaViewer";
+import TripMediaGallery from "@/components/canyon/TripMediaGallery";
 import TripReportList from "@/components/canyon/TripReportList";
 import WaypointManager, { type WaypointItem } from "@/components/canyon/WaypointManager";
 
@@ -15,6 +17,70 @@ const RouteMapWithChart = dynamic(() => import("@/components/RouteMapWithChart")
     </div>
   ),
 });
+
+// ---------------------------------------------------------------------------
+// Split-view resize: the media viewer shares the map block's space with the
+// map (desktop: side-by-side, mobile: stacked) instead of overlaying it.
+// The viewer's share is capped at half of the shared block.
+// ---------------------------------------------------------------------------
+
+const MOBILE_QUERY = "(max-width: 767px)";
+const SPLIT_STORAGE_KEY = "canyonnote.mediaViewer.splitFraction";
+const MIN_FRACTION = 0.22;
+const MAX_FRACTION = 0.5;
+const DEFAULT_FRACTION = 0.4;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function useMediaSplitPanel() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const [fraction, setFraction] = useState(DEFAULT_FRACTION);
+  const fractionRef = useRef(fraction);
+  fractionRef.current = fraction;
+  const dragging = useRef(false);
+
+  useEffect(() => {
+    const mql = window.matchMedia(MOBILE_QUERY);
+    const sync = (mobile: boolean) => {
+      setIsMobile(mobile);
+      const key = `${SPLIT_STORAGE_KEY}.${mobile ? "mobile" : "desktop"}`;
+      const stored = Number(localStorage.getItem(key));
+      setFraction(stored > 0 ? clamp(stored, MIN_FRACTION, MAX_FRACTION) : DEFAULT_FRACTION);
+    };
+    sync(mql.matches);
+    const handleChange = (e: MediaQueryListEvent) => sync(e.matches);
+    mql.addEventListener("change", handleChange);
+    return () => mql.removeEventListener("change", handleChange);
+  }, []);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragging.current = true;
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    document.body.style.userSelect = "none";
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging.current || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const next = isMobile
+      ? (rect.bottom - e.clientY) / rect.height
+      : (rect.right - e.clientX) / rect.width;
+    setFraction(clamp(next, MIN_FRACTION, MAX_FRACTION));
+  };
+
+  const handlePointerUp = () => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    document.body.style.userSelect = "";
+    const key = `${SPLIT_STORAGE_KEY}.${isMobile ? "mobile" : "desktop"}`;
+    localStorage.setItem(key, String(fractionRef.current));
+  };
+
+  return { containerRef, isMobile, fraction, handlePointerDown, handlePointerMove, handlePointerUp };
+}
 
 interface CanyonInfo {
   id: string;
@@ -35,15 +101,46 @@ interface CanyonInfo {
 interface CanyonDetailClientProps {
   trips: TripReport[];
   creatorNames: Record<string, string | null>;
+  mediaByTripId: Record<string, TripMediaItem[]>;
   waypoints: WaypointItem[];
   canyon: CanyonInfo;
   currentUserId: string | null;
 }
 
-export default function CanyonDetailClient({ trips, creatorNames, waypoints, canyon, currentUserId }: CanyonDetailClientProps) {
+export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId, waypoints, canyon, currentUserId }: CanyonDetailClientProps) {
   const [selectedTripId, setSelectedTripId] = useState<string>(trips[0]?.id ?? "");
+  const [viewerMediaId, setViewerMediaId] = useState<string | null>(null);
+  const [focusPoint, setFocusPoint] = useState<{ lat: number; lng: number } | null>(null);
+  const split = useMediaSplitPanel();
 
   const selectedTrip = trips.find((t) => t.id === selectedTripId) ?? trips[0] ?? null;
+  const tripMedia = useMemo(
+    () => mediaByTripId[selectedTripId] ?? [],
+    [mediaByTripId, selectedTripId],
+  );
+
+  // Media is per-trip; clear any open viewer/focus when switching trip reports.
+  useEffect(() => {
+    setViewerMediaId(null);
+    setFocusPoint(null);
+  }, [selectedTripId]);
+
+  function handleSelectMedia(item: TripMediaItem) {
+    setFocusPoint({ lat: item.lat, lng: item.lng });
+    setViewerMediaId(item.id);
+  }
+
+  const mapBlockRef = useRef<HTMLDivElement>(null);
+
+  // On mobile the map block can be scrolled out of view by the time media is
+  // selected (e.g. from the gallery further down the page) — bring it back
+  // into view so the newly opened viewer (stacked below the map) is visible.
+  useEffect(() => {
+    if (viewerMediaId && split.isMobile) {
+      mapBlockRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [viewerMediaId, split.isMobile]);
+
   const hasMap = Boolean(selectedTrip?.gpx_data);
   const currentParkingLat = selectedTrip?.parking_lat ?? canyon.parking_lat;
   const currentParkingLng = selectedTrip?.parking_lng ?? canyon.parking_lng;
@@ -68,16 +165,64 @@ export default function CanyonDetailClient({ trips, creatorNames, waypoints, can
 
   return (
     <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-8 md:pt-6">
-      {/* LEFT: Map */}
+      {/* LEFT: Map (+ media viewer, split side-by-side / stacked, never overlaid) */}
       {hasMap && (
-        <div className="min-w-0 w-full md:sticky md:top-4 md:w-[72%]">
-          <div className="h-[62vh] w-full overflow-hidden rounded-xl border border-[#C9D4BE] md:h-[90vh]">
-            <RouteMapWithChart
-              key={selectedTripId}
-              gpxData={selectedTrip!.gpx_data!}
-              color="#FF6B35"
-              waypoints={[...waypoints, ...currentLocationMarkers]}
-            />
+        <div ref={mapBlockRef} className="min-w-0 w-full md:sticky md:top-4 md:w-[72%]">
+          <div
+            ref={split.containerRef}
+            className="flex h-[62vh] w-full flex-col overflow-hidden rounded-xl border border-[#C9D4BE] md:h-[90vh] md:flex-row"
+          >
+            <div className="relative min-h-0 min-w-0 flex-1">
+              <RouteMapWithChart
+                key={selectedTripId}
+                gpxData={selectedTrip!.gpx_data!}
+                color="#FF6B35"
+                waypoints={[...waypoints, ...currentLocationMarkers]}
+                media={tripMedia.map((item) => ({
+                  id: item.id,
+                  lat: item.lat,
+                  lng: item.lng,
+                  media_type: item.media_type,
+                }))}
+                focusPoint={focusPoint}
+                activeMediaId={viewerMediaId}
+                onMediaMarkerClick={(id) => {
+                  const item = tripMedia.find((m) => m.id === id);
+                  if (item) handleSelectMedia(item);
+                }}
+              />
+            </div>
+
+            {viewerMediaId && (
+              <>
+                <div
+                  onPointerDown={split.handlePointerDown}
+                  onPointerMove={split.handlePointerMove}
+                  onPointerUp={split.handlePointerUp}
+                  onPointerCancel={split.handlePointerUp}
+                  className="relative z-10 flex h-3 shrink-0 touch-none items-center justify-center bg-[#0B0F0A] hover:bg-white/10 md:h-full md:w-3 md:cursor-col-resize"
+                  style={{ cursor: split.isMobile ? "row-resize" : undefined }}
+                >
+                  <div className="h-1 w-10 rounded-full bg-white/25 md:h-10 md:w-1" />
+                </div>
+
+                <div
+                  className="relative min-h-0 min-w-0 shrink-0"
+                  style={split.isMobile ? { height: `${split.fraction * 100}%` } : { width: `${split.fraction * 100}%` }}
+                >
+                  <MediaViewer
+                    items={tripMedia}
+                    activeId={viewerMediaId}
+                    onClose={() => setViewerMediaId(null)}
+                    onNavigate={(id) => {
+                      setViewerMediaId(id);
+                      const item = tripMedia.find((m) => m.id === id);
+                      if (item) setFocusPoint({ lat: item.lat, lng: item.lng });
+                    }}
+                  />
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -157,6 +302,12 @@ export default function CanyonDetailClient({ trips, creatorNames, waypoints, can
             </div>
           )}
         </div>
+
+        <TripMediaGallery
+          items={tripMedia}
+          selectedId={viewerMediaId}
+          onSelect={handleSelectMedia}
+        />
 
         <TripReportList
           trips={trips}
