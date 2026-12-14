@@ -24,6 +24,17 @@
  * raising --resize-width), add --reupload-existing. This overwrites the
  * Storage object in place — it does NOT touch the media row (published
  * state, caption, etc. are preserved) and never touches videos.
+ *
+ * To remove media rows whose source file no longer exists in --media-dir
+ * (e.g. you deleted photos/videos from the Drive folder), add
+ * --prune-missing. Only rows whose caption matches this tool's own
+ * filename convention are ever considered for pruning — rows with a
+ * hand-edited caption are left alone. For photos, the Storage object is
+ * deleted too.
+ *
+ * For maintenance runs (reupload/prune) against a trip whose local GPX file
+ * is gone, pass --trip-report-id <id> instead of --gpx/--canyon-name/
+ * --region. The GPX is read back from the trip_reports row in the database.
  */
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync, readdirSync } from "fs";
@@ -82,11 +93,14 @@ const description = getArg("description") ?? null;
 const canyonSlugArg = getArg("canyon-slug");
 const resizeWidth = Number(getArg("resize-width")) || 1920;
 const reuploadExisting = process.argv.includes("--reupload-existing");
+const pruneMissing = process.argv.includes("--prune-missing");
+const existingTripReportId = getArg("trip-report-id");
 
-if (!gpxPath || !mediaDir || !canyonName || !region) {
+if (!mediaDir || (!existingTripReportId && (!gpxPath || !canyonName || !region))) {
   console.error(
     "Usage: npx tsx scripts/import-trip-media.ts --gpx <path> --media-dir <dir> --canyon-name <name> --region <region> " +
-      "[--river-system <name>] [--description <text>] [--canyon-slug <slug>] [--owner-email <email>] [--dry-run]",
+      "[--river-system <name>] [--description <text>] [--canyon-slug <slug>] [--owner-email <email>] [--dry-run]\n" +
+      "   or: npx tsx scripts/import-trip-media.ts --trip-report-id <id> --media-dir <dir> [--prune-missing] [--reupload-existing]",
   );
   process.exit(1);
 }
@@ -102,96 +116,112 @@ async function main() {
   if (!owner) throw new Error(`No user found with email ${ownerEmail}`);
   console.log(`Owner: ${owner.email} (${owner.id})`);
 
-  // ---------- 2. parse GPX ----------
-  const gpxText = readFileSync(gpxPath!, "utf8");
-  const ingest = parseAndValidateGpx(gpxText);
-  if (ingest.error) throw new Error(`GPX error: ${ingest.error}`);
-  const trackPoints = parseTrackPoints(gpxText);
-  console.log(`GPX: ${trackPoints.length} track points, trip_date=${ingest.trip_date}`);
-
-  // ---------- 3. find-or-create canyon ----------
-  const slug = canyonSlugArg ?? generateSlug(canyonName!);
-  let canyonId: string;
-
-  const { data: existingCanyon } = await supabase
-    .from("canyons")
-    .select("id")
-    .eq("slug", slug)
-    .maybeSingle();
-
-  if (existingCanyon) {
-    canyonId = existingCanyon.id;
-    console.log(`Using existing canyon "${slug}" (${canyonId})`);
-  } else if (dryRun) {
-    canyonId = "dry-run-canyon-id";
-    console.log(`[dry-run] would create canyon "${canyonName}" (${slug})`);
-  } else {
-    const { data: newCanyon, error: canyonError } = await supabase
-      .from("canyons")
-      .insert({
-        name: canyonName!,
-        region: region!,
-        river_system: riverSystem,
-        description,
-        slug,
-        created_by: owner.id,
-        entry_lat: ingest.entryLat,
-        entry_lng: ingest.entryLng,
-        exit_lat: ingest.exitLat,
-        exit_lng: ingest.exitLng,
-      })
-      .select("id")
-      .single();
-    if (canyonError) throw canyonError;
-    canyonId = newCanyon.id;
-    console.log(`Created canyon "${canyonName}" (${slug}) → ${canyonId}`);
-  }
-
-  // ---------- 4. find-or-create trip_report ----------
-  const tripDate = ingest.trip_date;
-  if (!tripDate) throw new Error("GPX has no timestamps; cannot determine trip_date");
-
   let tripReportId: string;
+  let trackPoints: ReturnType<typeof parseTrackPoints>;
 
-  const { data: existingTrip } = await supabase
-    .from("trip_reports")
-    .select("id")
-    .eq("canyon_id", canyonId)
-    .eq("trip_date", tripDate)
-    .maybeSingle();
-
-  if (existingTrip) {
-    tripReportId = existingTrip.id;
-    console.log(`Using existing trip_report ${tripReportId} for ${tripDate}`);
-  } else if (dryRun) {
-    tripReportId = "dry-run-trip-report-id";
-    console.log(`[dry-run] would create trip_report for ${tripDate}`);
-  } else {
-    const { data: newTrip, error: tripError } = await supabase
+  if (existingTripReportId) {
+    // ---------- maintenance mode: operate on an existing trip, GPX read back from the DB ----------
+    const { data: trip, error: tripFetchError } = await supabase
       .from("trip_reports")
-      .insert({
-        canyon_id: canyonId,
-        trip_date: tripDate,
-        gpx_data: gpxText,
-        simplified_track: ingest.simplifiedTrack as unknown as Json,
-        distance_km: ingest.metrics.distanceKm,
-        duration_min: ingest.metrics.durationMin,
-        elevation_gain: ingest.metrics.elevationGain,
-        elevation_loss: ingest.metrics.elevationLoss,
-        max_elevation: ingest.metrics.maxElevation,
-        min_elevation: ingest.metrics.minElevation,
-        total_drop_m: ingest.totalDropM,
-        entry_lat: ingest.entryLat,
-        entry_lng: ingest.entryLng,
-        exit_lat: ingest.exitLat,
-        exit_lng: ingest.exitLng,
-        created_by: owner.id,
-      })
-      .select("id")
+      .select("id, gpx_data")
+      .eq("id", existingTripReportId)
       .single();
-    if (tripError) throw tripError;
-    tripReportId = newTrip.id;
-    console.log(`Created trip_report ${tripReportId} for ${tripDate}`);
+    if (tripFetchError || !trip) throw new Error(`trip_report ${existingTripReportId} not found`);
+    if (!trip.gpx_data) throw new Error(`trip_report ${existingTripReportId} has no gpx_data`);
+
+    tripReportId = trip.id;
+    trackPoints = parseTrackPoints(trip.gpx_data);
+    console.log(`Using existing trip_report ${tripReportId} (GPX read from database, ${trackPoints.length} track points)`);
+  } else {
+    // ---------- 2. parse GPX ----------
+    const gpxText = readFileSync(gpxPath!, "utf8");
+    const ingest = parseAndValidateGpx(gpxText);
+    if (ingest.error) throw new Error(`GPX error: ${ingest.error}`);
+    trackPoints = parseTrackPoints(gpxText);
+    console.log(`GPX: ${trackPoints.length} track points, trip_date=${ingest.trip_date}`);
+
+    // ---------- 3. find-or-create canyon ----------
+    const slug = canyonSlugArg ?? generateSlug(canyonName!);
+    let canyonId: string;
+
+    const { data: existingCanyon } = await supabase
+      .from("canyons")
+      .select("id")
+      .eq("slug", slug)
+      .maybeSingle();
+
+    if (existingCanyon) {
+      canyonId = existingCanyon.id;
+      console.log(`Using existing canyon "${slug}" (${canyonId})`);
+    } else if (dryRun) {
+      canyonId = "dry-run-canyon-id";
+      console.log(`[dry-run] would create canyon "${canyonName}" (${slug})`);
+    } else {
+      const { data: newCanyon, error: canyonError } = await supabase
+        .from("canyons")
+        .insert({
+          name: canyonName!,
+          region: region!,
+          river_system: riverSystem,
+          description,
+          slug,
+          created_by: owner.id,
+          entry_lat: ingest.entryLat,
+          entry_lng: ingest.entryLng,
+          exit_lat: ingest.exitLat,
+          exit_lng: ingest.exitLng,
+        })
+        .select("id")
+        .single();
+      if (canyonError) throw canyonError;
+      canyonId = newCanyon.id;
+      console.log(`Created canyon "${canyonName}" (${slug}) → ${canyonId}`);
+    }
+
+    // ---------- 4. find-or-create trip_report ----------
+    const tripDate = ingest.trip_date;
+    if (!tripDate) throw new Error("GPX has no timestamps; cannot determine trip_date");
+
+    const { data: existingTrip } = await supabase
+      .from("trip_reports")
+      .select("id")
+      .eq("canyon_id", canyonId)
+      .eq("trip_date", tripDate)
+      .maybeSingle();
+
+    if (existingTrip) {
+      tripReportId = existingTrip.id;
+      console.log(`Using existing trip_report ${tripReportId} for ${tripDate}`);
+    } else if (dryRun) {
+      tripReportId = "dry-run-trip-report-id";
+      console.log(`[dry-run] would create trip_report for ${tripDate}`);
+    } else {
+      const { data: newTrip, error: tripError } = await supabase
+        .from("trip_reports")
+        .insert({
+          canyon_id: canyonId,
+          trip_date: tripDate,
+          gpx_data: gpxText,
+          simplified_track: ingest.simplifiedTrack as unknown as Json,
+          distance_km: ingest.metrics.distanceKm,
+          duration_min: ingest.metrics.durationMin,
+          elevation_gain: ingest.metrics.elevationGain,
+          elevation_loss: ingest.metrics.elevationLoss,
+          max_elevation: ingest.metrics.maxElevation,
+          min_elevation: ingest.metrics.minElevation,
+          total_drop_m: ingest.totalDropM,
+          entry_lat: ingest.entryLat,
+          entry_lng: ingest.entryLng,
+          exit_lat: ingest.exitLat,
+          exit_lng: ingest.exitLng,
+          created_by: owner.id,
+        })
+        .select("id")
+        .single();
+      if (tripError) throw tripError;
+      tripReportId = newTrip.id;
+      console.log(`Created trip_report ${tripReportId} for ${tripDate}`);
+    }
   }
 
   // ---------- 5. scan media dir ----------
@@ -203,10 +233,39 @@ async function main() {
   if (!dryRun) {
     const { data: existingMedia } = await supabase
       .from("media")
-      .select("caption")
+      .select("id, caption, media_type, file_path")
       .eq("trip_report_id", tripReportId);
     for (const row of existingMedia ?? []) {
       if (row.caption) alreadyImported.add(row.caption);
+    }
+
+    // ---------- 6.5. prune rows whose source file was deleted ----------
+    if (pruneMissing) {
+      const currentFiles = new Set(files);
+      const toPrune = (existingMedia ?? []).filter(
+        (row) => row.caption && parsePixelFilename(row.caption) && !currentFiles.has(row.caption),
+      );
+
+      if (toPrune.length === 0) {
+        console.log("Nothing to prune — every imported row still has a matching file.");
+      } else {
+        console.log(`Pruning ${toPrune.length} row(s) whose source file is gone from ${mediaDir}:`);
+        for (const row of toPrune) {
+          if (row.media_type === "photo" && row.file_path) {
+            const { error: removeError } = await supabase.storage.from(STORAGE_BUCKET).remove([row.file_path]);
+            if (removeError) {
+              console.error(`  ✗ storage delete failed for ${row.caption}:`, removeError.message);
+              continue;
+            }
+          }
+          const { error: deleteError } = await supabase.from("media").delete().eq("id", row.id);
+          if (deleteError) {
+            console.error(`  ✗ row delete failed for ${row.caption}:`, deleteError.message);
+            continue;
+          }
+          console.log(`  ✗ pruned: ${row.caption}`);
+        }
+      }
     }
   }
 
