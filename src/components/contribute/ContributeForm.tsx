@@ -8,6 +8,8 @@ import { initialContributionState } from "@/lib/contributions/types";
 import { parseAndValidateGpx, type GpxIngestResult } from "@/lib/gpx/ingest";
 import type { TrackPoint } from "@/lib/gpx";
 import type { TripReportEditData } from "@/lib/data/trips";
+import { ACTIVITY_TYPES, ACTIVITY_LABELS, ACTIVITY_HELP, isActivityType, type ActivityType } from "@/lib/trips/activity";
+import { editTrackPoints } from "@/lib/trips/edit-track";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -35,6 +37,7 @@ interface ContributeFormProps {
 /* ------------------------------------------------------------------ */
 
 const T_RATINGS = [
+  { value: "", label: "未評級" },
   { value: "I", label: "I" },
   { value: "II", label: "II" },
   { value: "III", label: "III" },
@@ -246,12 +249,12 @@ function StarRating({
 /*  Submit button                                                      */
 /* ------------------------------------------------------------------ */
 
-function SubmitButton({ mode = "create" }: { mode?: "create" | "edit" }) {
+function SubmitButton({ mode = "create", disabled = false }: { mode?: "create" | "edit"; disabled?: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || disabled}
       className="w-full rounded-full bg-[#162417] px-4 py-3 text-sm font-semibold text-[#F6F4EE] transition hover:bg-[#223522] disabled:cursor-not-allowed disabled:opacity-70"
     >
       {pending ? "送出中…" : mode === "edit" ? "儲存修改" : "送出投稿"}
@@ -315,7 +318,7 @@ function CanyonSelector({
       >
         {!editMode && <option value="">選擇方式…</option>}
         <option value="select">選擇現有溪谷</option>
-        <option value="create">建立新溪谷</option>
+        <option value="create">提出新溪谷（管理員確認後公開）</option>
       </select>
 
       {autoMatchMessage && (
@@ -348,9 +351,14 @@ function CanyonSelector({
             required
             value={newCanyonName}
             onChange={(e) => onNewCanyonNameChange(e.target.value)}
-            placeholder={`溪谷名稱（例：鹿皮溪）${editMode && initialCanyonName ? `，目前：${initialCanyonName}` : ""}`}
+            aria-label="建議溪谷名稱"
+            maxLength={100}
+            placeholder={`建議溪谷名稱（不是 GPX 檔名）${editMode && initialCanyonName ? `，目前：${initialCanyonName}` : ""}`}
             className={inputCls}
           />
+          <p className="text-xs leading-6 text-[#587155]">
+            此名稱僅供管理員參考；確認前，路線與探訪紀錄不會公開，可至個人頁面查看。
+          </p>
           <input
             name="new_canyon_region"
             required
@@ -376,6 +384,10 @@ export default function ContributeForm({
 }: ContributeFormProps) {
   const action = mode === "edit" ? updateTripReportAction : submitTripReportAction;
   const [state, formAction] = useActionState(action, initialContributionState);
+  const [activityType, setActivityType] = useState<ActivityType | "">(
+    isActivityType(initialData?.activity_type) ? initialData.activity_type : "",
+  );
+  const [activityChanged, setActivityChanged] = useState(false);
 
   // Stats
   const [totalDropM, setTotalDropM] = useState<string>(
@@ -435,13 +447,13 @@ export default function ContributeForm({
 
   // Difficulty defaults
   const [vRating, setVRating] = useState<string>(
-    initialData?.v_rating?.toString() ?? "1"
+    initialData?.v_rating?.toString() ?? ""
   );
   const [aRating, setARating] = useState<string>(
-    initialData?.a_rating?.toString() ?? "1"
+    initialData?.a_rating?.toString() ?? ""
   );
   const [tRating, setTRating] = useState<string>(
-    initialData?.t_rating ?? "I"
+    initialData?.t_rating ?? ""
   );
 
   // Rappel
@@ -477,7 +489,8 @@ export default function ContributeForm({
 
     setCanyonMode("create");
     setSelectedCanyonId("");
-    setNewCanyonName((detectedGpxName ?? fileName.replace(/\.gpx$/i, "")).trim());
+    // A filename is evidence for matching, never a route's proposed identity.
+    setNewCanyonName("");
   }, [canyons, detectedGpxName, fileName, mode, preview]);
 
   /* ---- GPX parse ---- */
@@ -590,11 +603,7 @@ export default function ContributeForm({
   /* ---- Determine active trackPoints for draggable map ---- */
   const activeTrackPoints: TrackPoint[] = (() => {
     if (preview?.trackPoints) return preview.trackPoints;
-    // edit mode: use simplified_track ({lat,lng,ele,time} objects)
-    if (initialData?.simplified_track && initialData.simplified_track.length > 0) {
-      return initialData.simplified_track.map((p) => ({ lat: p.lat, lng: p.lng, ele: p.ele ?? 0, time: null }));
-    }
-    return [];
+    return editTrackPoints(initialData?.simplified_track);
   })();
 
   const showDraggableMap = activeTrackPoints.length > 0 && entryPosition && exitPosition;
@@ -760,6 +769,28 @@ export default function ContributeForm({
       {/* ========== Form body (both modes) ========== */}
       {(mode === "edit" || (mode === "create" && preview)) && (
         <>
+          <div className="space-y-2">
+            <label htmlFor="activity_type" className="text-sm font-semibold text-[#1F331F]">活動類型 *</label>
+            <select
+              id="activity_type"
+              name="activity_type"
+              required
+              value={activityType}
+              onChange={(event) => {
+                setActivityType(event.target.value as ActivityType | "");
+                setActivityChanged(true);
+                // A rating for one activity must not silently become another's.
+                setVRating(""); setARating(""); setTRating("");
+              }}
+              aria-describedby="activity-help"
+              className={inputCls}
+            >
+              <option value="">請選擇活動類型</option>
+              {ACTIVITY_TYPES.map((type) => <option key={type} value={type}>{ACTIVITY_LABELS[type]}</option>)}
+            </select>
+            <p id="activity-help" className="text-xs leading-6 text-[#587155]">{ACTIVITY_HELP}</p>
+            {activityChanged && <p className="text-xs text-amber-700">已變更活動類型：難度欄位已清空，儲存後會取代原評級；原紀錄在儲存前不會改變。</p>}
+          </div>
           {/* ---------- 入/出溪點 ---------- */}
           <div className="space-y-3">
             <p className="text-sm font-semibold text-[#1F331F]">入/出溪點</p>
@@ -949,7 +980,7 @@ export default function ContributeForm({
             <div className="grid grid-cols-3 gap-4">
               {[
                 { id: "approach_time_min", label: "接近", value: approachTimeMin, setter: setApproachTimeMin },
-                { id: "tour_time_min", label: "溯行", value: tourTimeMin, setter: setTourTimeMin },
+                { id: "tour_time_min", label: "溪谷行進", value: tourTimeMin, setter: setTourTimeMin },
                 { id: "return_time_min", label: "回程", value: returnTimeMin, setter: setReturnTimeMin },
               ].map(({ id, label, value, setter }) => (
                 <div key={id} className="space-y-1">
@@ -982,6 +1013,17 @@ export default function ContributeForm({
           </div>
 
           {/* ---------- 難度 ---------- */}
+          <p className="text-xs leading-6 text-[#587155]">
+            {activityType === "canyoning"
+              ? "溪降評級選填；V 為垂直／繩索難度、A 為水域難度、I–VI 為承諾度／時間（含撤離條件）。未評估請留白，不由 GPX 自動判斷。"
+              : "溯溪與混合活動暫不填溪降評級。請在行程備註描述區段、方向、水況、直攀／高繞／折返等實際走法。"}
+          </p>
+          {mode === "edit" && initialData && initialData.activity_type !== "canyoning" &&
+            (initialData.v_rating != null || initialData.a_rating != null || initialData.t_rating != null) && (
+            <p className="text-xs text-amber-700">原紀錄仍保留舊溪降評級；未變更活動時原值保留，但不作為溯溪難度顯示。變更活動類型後會清空。</p>
+          )}
+          <input type="hidden" name="activity_changed" value={activityChanged ? "1" : "0"} />
+          {activityType === "canyoning" && (
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
               <label htmlFor="v_rating" className="text-sm font-medium text-[#1F331F]">
@@ -1015,7 +1057,7 @@ export default function ContributeForm({
             </div>
             <div className="space-y-2">
               <label htmlFor="t_rating" className="text-sm font-medium text-[#1F331F]">
-                T 等級
+                承諾度／時間 I–VI
               </label>
               <select
                 id="t_rating"
@@ -1032,6 +1074,7 @@ export default function ContributeForm({
               </select>
             </div>
           </div>
+          )}
 
           {/* ---------- 垂降 ---------- */}
           <div className="grid grid-cols-2 gap-4">
@@ -1167,7 +1210,7 @@ export default function ContributeForm({
         <input name="trip_report_id" type="hidden" value={initialData.id} />
       )}
 
-      <SubmitButton mode={mode} />
+      <SubmitButton mode={mode} disabled={mode === "create" && !preview} />
     </form>
   );
 }

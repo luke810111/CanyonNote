@@ -9,6 +9,7 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ trip?: string | string[] }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -43,8 +44,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function CanyonDetailPage({ params }: PageProps) {
+export default async function CanyonDetailPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
+  const { trip } = await searchParams;
   const supabase = await createSupabaseServer();
   const canyon = await getCanyonBySlug(slug);
 
@@ -88,6 +90,7 @@ export default async function CanyonDetailPage({ params }: PageProps) {
 
       <main className="mx-auto w-full max-w-[1800px] px-0 pb-10 md:px-6">
         <CanyonDetailClient
+          initialTripId={typeof trip === "string" ? trip : undefined}
           trips={trips}
           creatorNames={creatorNames}
           mediaByTripId={mediaByTripId}

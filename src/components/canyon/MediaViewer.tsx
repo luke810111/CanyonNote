@@ -63,9 +63,25 @@ export default function MediaViewer({ items, activeId, onClose, onNavigate }: Me
         </button>
       </div>
 
+      {active.media_type === "video" && active.caption && (
+        <p className="shrink-0 whitespace-pre-wrap break-words border-b border-white/10 px-4 py-2 text-[11px] leading-relaxed text-white/70">
+          {active.caption}
+        </p>
+      )}
+      {active.media_type === "video" && active.external_url && (
+        <a
+          href={active.external_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="shrink-0 px-4 py-1 text-[11px] text-white/70 underline underline-offset-2 hover:text-white"
+        >
+          在 Google Drive 開啟影片 ↗
+        </a>
+      )}
+
       <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
         {active.media_type === "photo" && active.file_url ? (
-          <ZoomableImage src={active.file_url} alt={active.caption ?? "溪降照片"} />
+          <ZoomableImage src={active.file_url} alt={active.caption ?? "探訪照片"} />
         ) : active.media_type === "video" && active.external_url ? (
           <iframe
             key={active.id}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { deleteTripReportAction } from "@/lib/contributions/actions";
 import ConfirmDeleteDialog from "@/components/common/ConfirmDeleteDialog";
 import type { UserTripReport } from "@/lib/data/trips";
+import { activityLabel } from "@/lib/trips/activity";
 
 interface MyTripReportListProps {
   trips: UserTripReport[];
@@ -48,7 +49,7 @@ export default function MyTripReportList({ trips }: MyTripReportListProps) {
       <div className="rounded-[28px] border border-[#C9D8C5] bg-white p-8 text-center">
         <p className="text-lg text-[#587155]">還沒有投稿</p>
         <p className="mt-2 text-sm text-[#9DB69A]">
-          去上傳你的第一條溪降路線吧！
+          去上傳你的第一筆溯溪或溪降紀錄吧！
         </p>
         <Link
           href="/contribute"
@@ -71,13 +72,16 @@ export default function MyTripReportList({ trips }: MyTripReportListProps) {
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <Link
-                  href={`/canyons/${trip.canyon?.slug}`}
+                  href={trip.canyon?.review_status === "pending" ? `/profile/routes/${trip.canyon_id}` : `/canyons/${trip.canyon?.slug}`}
                   className="text-lg font-semibold text-[#162417] hover:underline"
                 >
                   {trip.canyon?.name ?? "未知溪谷"}
                 </Link>
+                {trip.canyon?.review_status === "pending" && (
+                  <p className="mt-1 text-sm text-amber-700">待管理員確認 · 尚未公開</p>
+                )}
                 <p className="mt-1 text-sm text-[#587155]">
-                  {trip.trip_date}
+                  {trip.trip_date} · {activityLabel(trip.activity_type)}
                 </p>
               </div>
 

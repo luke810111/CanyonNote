@@ -6,6 +6,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { parseAndValidateGpx } from "@/lib/gpx/ingest";
 import { generateSlug } from "@/lib/utils/slug";
+import { validateOfficialName } from "@/lib/routes/titles";
+import { isActivityType } from "@/lib/trips/activity";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -71,6 +73,8 @@ export async function submitTripReportAction(
   }
 
   // ---------- extract fields ----------
+  const activity_type = String(formData.get("activity_type") ?? "").trim();
+  if (!isActivityType(activity_type)) return { error: "請選擇有效的活動類型。" };
   const canyonMode = String(formData.get("canyon_mode") ?? "").trim();
   const gpx_text = String(formData.get("gpx_text") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim() || null;
@@ -111,6 +115,18 @@ export async function submitTripReportAction(
   if (!trip_date) {
     return { error: "GPX 無時間戳記，無法確認探訪日期。" };
   }
+  // Validate before creating a pending route, avoiding empty review tasks on failure.
+  const v_rating = activity_type === "canyoning" && v_rating_raw ? Number(v_rating_raw) : null;
+  const a_rating = activity_type === "canyoning" && a_rating_raw ? Number(a_rating_raw) : null;
+  if (v_rating !== null && (!Number.isInteger(v_rating) || v_rating < 1 || v_rating > 7)) {
+    return { error: "V 等級應為 1–7。" };
+  }
+  if (a_rating !== null && (!Number.isInteger(a_rating) || a_rating < 1 || a_rating > 7)) {
+    return { error: "A 等級應為 1–7。" };
+  }
+  if (activity_type === "canyoning" && t_rating && !["I", "II", "III", "IV", "V", "VI"].includes(t_rating)) {
+    return { error: "承諾度／時間應為 I–VI，或留白。" };
+  }
 
   // ---------- resolve canyon ----------
   let canyonId: string;
@@ -124,6 +140,8 @@ export async function submitTripReportAction(
     if (!newCanyonName || !newCanyonRegion) {
       return { error: "請填寫溪谷名稱與地區。" };
     }
+    const invalidName = validateOfficialName(newCanyonName);
+    if (invalidName) return { error: invalidName };
 
     const slug = generateSlug(newCanyonName);
 
@@ -134,6 +152,7 @@ export async function submitTripReportAction(
         region: newCanyonRegion,
         slug,
         created_by: user.id,
+        review_status: "pending",
         entry_lat: gpxResult.entryLat,
         entry_lng: gpxResult.entryLng,
         exit_lat: gpxResult.exitLat,
@@ -160,34 +179,21 @@ export async function submitTripReportAction(
 
     const { data: existing } = await supabase
       .from("canyons")
-      .select("slug")
+      .select("slug, review_status, created_by")
       .eq("id", canyonId)
       .single();
 
-    canyonSlug = existing?.slug ?? canyonId;
+    if (!existing || (existing.review_status !== "approved" && existing.created_by !== user.id)) {
+      return { error: "請選擇已確認的溪谷，或自己的待確認溪谷。" };
+    }
+    canyonSlug = existing.slug;
   } else {
     return { error: "請選擇投稿方式。" };
   }
 
-  // ---------- optional numeric ratings ----------
-  const v_rating = v_rating_raw ? Number(v_rating_raw) : null;
-  const a_rating = a_rating_raw ? Number(a_rating_raw) : null;
-
-  if (
-    v_rating !== null &&
-    (Number.isNaN(v_rating) || v_rating < 1 || v_rating > 7)
-  ) {
-    return { error: "V 等級應為 1–7。" };
-  }
-  if (
-    a_rating !== null &&
-    (Number.isNaN(a_rating) || a_rating < 1 || a_rating > 7)
-  ) {
-    return { error: "A 等級應為 1–7。" };
-  }
-
   // ---------- insert trip_report ----------
   const { error: insertError } = await supabase.from("trip_reports").insert({
+    activity_type,
     canyon_id: canyonId,
     trip_date,
     gpx_data: gpx_text,
@@ -203,7 +209,7 @@ export async function submitTripReportAction(
     water_level: null,
     v_rating,
     a_rating,
-    t_rating,
+    t_rating: activity_type === "canyoning" ? t_rating : null,
     rating,
     raps_count,
     longest_rappel_m,
@@ -232,7 +238,10 @@ export async function submitTripReportAction(
   revalidatePath("/");
   revalidatePath(`/canyons/${canyonSlug}`);
   revalidatePath("/contribute");
-  redirect(`/canyons/${canyonSlug}`);
+  revalidatePath("/admin/routes");
+  revalidatePath("/profile");
+  // Private reports remain accessible without exposing a public canyon page.
+  redirect("/profile");
 }
 
 // ---------------------------------------------------------------------------
@@ -324,7 +333,7 @@ export async function updateTripReportAction(
   // Fetch trip report to verify ownership
   const { data: tripReport, error: fetchError } = await supabase
     .from("trip_reports")
-    .select("id, canyon_id, created_by, trip_date")
+    .select("id, canyon_id, created_by, trip_date, activity_type")
     .eq("id", tripReportId)
     .single();
 
@@ -338,6 +347,8 @@ export async function updateTripReportAction(
   }
 
   // Extract editable fields only
+  const activity_type = String(formData.get("activity_type") ?? "").trim();
+  if (!isActivityType(activity_type)) return { error: "請選擇有效的活動類型。" };
   const trip_date = String(formData.get("trip_date") ?? "").trim() || tripReport.trip_date;
   const notes = String(formData.get("notes") ?? "").trim() || null;
   const water_level = String(formData.get("water_level") ?? "").trim() || null;
@@ -366,20 +377,31 @@ export async function updateTripReportAction(
 
   if (
     v_rating !== null &&
-    (Number.isNaN(v_rating) || v_rating < 1 || v_rating > 7)
+    (!Number.isInteger(v_rating) || v_rating < 1 || v_rating > 7)
   ) {
     return { error: "V 等級應為 1–7。" };
   }
   if (
     a_rating !== null &&
-    (Number.isNaN(a_rating) || a_rating < 1 || a_rating > 7)
+    (!Number.isInteger(a_rating) || a_rating < 1 || a_rating > 7)
   ) {
     return { error: "A 等級應為 1–7。" };
+  }
+  if (activity_type === "canyoning" && t_rating && !["I", "II", "III", "IV", "V", "VI"].includes(t_rating)) {
+    return { error: "承諾度／時間應為 I–VI，或留白。" };
   }
 
   // Resolve canyon_id (allow changing canyon in edit mode)
   let resolvedCanyonId = tripReport.canyon_id;
+  let createdCanyonId: string | null = null;
   const canyonMode = String(formData.get("canyon_mode") ?? "").trim();
+  const { data: originalCanyon } = await supabase.from("canyons")
+    .select("review_status").eq("id", tripReport.canyon_id).single();
+  if (!originalCanyon) return { error: "找不到所屬溪谷。" };
+  if (originalCanyon.review_status === "pending" &&
+    (canyonMode === "create" || (canyonMode === "select" && String(formData.get("canyon_id") ?? "") !== tripReport.canyon_id))) {
+    return { error: "待確認路線需由管理員調整歸屬；你仍可編輯探訪資料。" };
+  }
   if (canyonMode === "select") {
     const newCanyonId = String(formData.get("canyon_id") ?? "").trim();
     if (newCanyonId) resolvedCanyonId = newCanyonId;
@@ -387,10 +409,12 @@ export async function updateTripReportAction(
     const newCanyonName = String(formData.get("new_canyon_name") ?? "").trim();
     const newCanyonRegion = String(formData.get("new_canyon_region") ?? "").trim();
     if (newCanyonName && newCanyonRegion) {
+      const invalidName = validateOfficialName(newCanyonName);
+      if (invalidName) return { error: invalidName };
       const slug = generateSlug(newCanyonName);
       const { data: newCanyon, error: canyonError } = await supabase
         .from("canyons")
-        .insert({ name: newCanyonName, region: newCanyonRegion, slug, created_by: user.id })
+        .insert({ name: newCanyonName, region: newCanyonRegion, slug, created_by: user.id, review_status: "pending" })
         .select("id")
         .single();
       if (canyonError) {
@@ -400,11 +424,15 @@ export async function updateTripReportAction(
         return { error: `建立溪谷失敗：${canyonError.message || "未知錯誤"}` };
       }
       resolvedCanyonId = newCanyon.id;
+      createdCanyonId = newCanyon.id;
+    } else {
+      return { error: "請填寫建議溪谷名稱與地區。" };
     }
   }
 
   // Build update payload - only editable fields
   const updatePayload: Record<string, unknown> = {
+    activity_type,
     canyon_id: resolvedCanyonId,
     trip_date,
     notes,
@@ -428,6 +456,17 @@ export async function updateTripReportAction(
     parking_lat,
     parking_lng,
   };
+  if (activity_type !== "canyoning") {
+    // Preserve legacy hidden grades only for unchanged non-descent records.
+    delete updatePayload.v_rating;
+    delete updatePayload.a_rating;
+    delete updatePayload.t_rating;
+    if (tripReport.activity_type !== activity_type || formData.get("activity_changed") === "1") {
+      updatePayload.v_rating = null;
+      updatePayload.a_rating = null;
+      updatePayload.t_rating = null;
+    }
+  }
 
   // Update the trip report
   const { error: updateError } = await supabase
@@ -436,6 +475,7 @@ export async function updateTripReportAction(
     .eq("id", tripReportId);
 
   if (updateError) {
+    if (createdCanyonId) await supabase.from("canyons").delete().eq("id", createdCanyonId);
     return { error: `更新失敗：${updateError.message}` };
   }
 
@@ -454,12 +494,7 @@ export async function updateTripReportAction(
     revalidatePath(`/canyons/${canyon.slug}`);
   }
 
-  // Redirect to canyon page
-  if (canyon?.slug) {
-    redirect(`/canyons/${canyon.slug}`);
-  }
-
-  // Fallback redirect
+  revalidatePath("/admin/routes");
   redirect("/profile");
 }
 

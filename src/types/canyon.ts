@@ -92,6 +92,7 @@ export interface CanyonSummaryFacts {
 /** A single trip report as used in the fullscreen explorer */
 export interface ExplorerTripReport {
     id: string;
+    activity_type: string | null;
     trip_date: string;
     like_count: number;
     creator_display_name: string | null;

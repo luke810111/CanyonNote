@@ -10,6 +10,8 @@ import { computeSummaryFacts } from "@/lib/data/canyons";
 function makeTrip(overrides: Partial<TripReport> = {}): TripReport {
   return {
     id: "test-id",
+    activity_type: "canyoning",
+    created_by: null,
     canyon_id: "canyon-id",
     trip_date: "2024-01-01",
     like_count: 0,

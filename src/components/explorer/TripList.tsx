@@ -1,9 +1,11 @@
 "use client";
+import { tripTitle } from "@/lib/routes/titles";
 
 import { useState } from "react";
 
 import { computeTotalTime } from "@/lib/explorer/helpers";
 import type { ExplorerTripReport } from "@/types/canyon";
+import { activityLabel, formatTripDifficulty } from "@/lib/trips/activity";
 
 const WATER_LABELS: Record<string, string> = {
   dry: "乾旱",
@@ -59,21 +61,8 @@ function getTripDateLabel(trip: ExplorerTripReport): string {
   return days ? `${trip.trip_date} (${days}天)` : trip.trip_date;
 }
 
-function extractGpxName(gpxData: string | null | undefined): string | null {
-  if (!gpxData) return null;
-  const match = gpxData.match(/<trk>[\s\S]*?<name>([^<]+)<\/name>/)
-    ?? gpxData.match(/<name>([^<]+)<\/name>/);
-  return match?.[1]?.trim() || null;
-}
-
 function formatDifficulty(trip: ExplorerTripReport): string {
-  const vatParts = [
-    trip.v_rating != null ? `V${trip.v_rating}` : null,
-    trip.a_rating != null ? `A${trip.a_rating}` : null,
-    trip.t_rating != null ? `${trip.t_rating}` : null,
-  ].filter(Boolean);
-
-  return vatParts.length > 0 ? vatParts.join(" ") : "—";
+  return formatTripDifficulty(trip);
 }
 
 function formatRecommendation(rating: number | null): string {
@@ -90,12 +79,13 @@ function StatItem({ label, value }: { label: string; value: string }) {
 }
 
 interface TripListProps {
+  routeName: string;
   trips: ExplorerTripReport[];
   selectedTripId: string | null;
   onSelect: (tripId: string) => void;
 }
 
-export default function TripList({ trips, selectedTripId, onSelect }: TripListProps) {
+export default function TripList({ routeName, trips, selectedTripId, onSelect }: TripListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   if (trips.length === 0) {
@@ -109,7 +99,7 @@ export default function TripList({ trips, selectedTripId, onSelect }: TripListPr
         const isSelected = trip.id === selectedTripId;
         const isExpanded = trip.id === expandedId;
         const totalTime = computeTotalTime(trip);
-        const gpxName = extractGpxName(trip.gpx_data) ?? "GPX 軌跡";
+        const gpxName = tripTitle(routeName, trip.trip_date);
         const rating = trip.rating !== null ? `${trip.rating} ★` : "—";
         const totalDrop = formatMeters(getTotalDrop(trip));
         const longestRappel = formatMeters(trip.longest_rappel_m);
@@ -139,6 +129,7 @@ export default function TripList({ trips, selectedTripId, onSelect }: TripListPr
                   }}
                 >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-xs font-medium text-[#4E654D]">{activityLabel(trip.activity_type)}</span>
                     <span className="truncate text-sm font-semibold text-[#1D2B1D]">{gpxName}</span>
                     <span className="text-xs text-[#678264]">
                       {getTripDateLabel(trip)}

@@ -5,7 +5,6 @@ import Link from "next/link";
 import type { ExplorerRoute, ExplorerTripReport } from "@/types/canyon";
 import CanyonSummaryFacts from "@/components/canyon/CanyonSummaryFacts";
 import StarRating from "@/components/explorer/StarRating";
-import { computeExplorerSummaryFacts } from "@/lib/explorer/summary";
 
 function formatCoord(lat: number | null, lng: number | null): string {
   if (lat === null || lng === null) return "—";
@@ -38,7 +37,6 @@ export default function RouteInfoPanel({
   mobileExpanded: mobileExpandedProp,
   onMobileExpandedChange,
 }: RouteInfoPanelProps) {
-  const facts = computeExplorerSummaryFacts(route.trip_reports);
   const resizingRef = useRef(false);
   const [isMobile, setIsMobile] = useState(false);
   // Support both controlled (prop) and uncontrolled modes
@@ -103,10 +101,10 @@ export default function RouteInfoPanel({
   // Prefer trip-level coords, fallback to canyon-level
   const parkingLat = selectedTrip.parking_lat ?? route.parking_lat;
   const parkingLng = selectedTrip.parking_lng ?? route.parking_lng;
-  const entryLat = selectedTrip.entry_lat ?? route.entry_lat;
-  const entryLng = selectedTrip.entry_lng ?? route.entry_lng;
-  const exitLat = selectedTrip.exit_lat ?? route.exit_lat;
-  const exitLng = selectedTrip.exit_lng ?? route.exit_lng;
+  const entryLat = selectedTrip.entry_lat;
+  const entryLng = selectedTrip.entry_lng;
+  const exitLat = selectedTrip.exit_lat;
+  const exitLng = selectedTrip.exit_lng;
   // Collapsed: half of viewport (content visible), Expanded: two-thirds of viewport
   const mobilePanelHeight = mobileExpanded ? "66.67svh" : "50svh";
   const mobilePanelMaxHeight = mobileExpanded ? "66.67svh" : "50svh";
@@ -158,7 +156,7 @@ export default function RouteInfoPanel({
           {(!isMobile || mobileExpanded) && (
             <div className="mt-1 flex items-center gap-2 flex-wrap">
               <Link
-                href={`/canyons/${route.slug}`}
+                href={`/canyons/${route.slug}?trip=${selectedTrip.id}`}
                 className="shrink-0 flex items-center gap-1 rounded-full border border-[#9DB69A] px-2 py-0.5 text-xs font-medium text-[#4E654D] transition hover:bg-[#EEF4EA] hover:text-[#1D2B1D]"
                 aria-label={`前往 ${route.name} 溪谷頁`}
                 onClick={(e) => e.stopPropagation()}
@@ -166,10 +164,10 @@ export default function RouteInfoPanel({
                 <span>↗</span>
                 <span>溪谷頁</span>
               </Link>
-              {facts.avg_rating !== null && (
+              {selectedTrip.rating !== null && (
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <StarRating rating={Math.round(facts.avg_rating)} />
-                  <span className="text-xs text-[#9EB89B]">{facts.avg_rating} / 5</span>
+                  <StarRating rating={Math.round(selectedTrip.rating)} />
+                  <span className="text-xs text-[#9EB89B]">{selectedTrip.rating} / 5</span>
                 </div>
               )}
             </div>
@@ -217,7 +215,7 @@ export default function RouteInfoPanel({
         )}
 
         {/* Summary facts */}
-        <CanyonSummaryFacts facts={facts} />
+        <CanyonSummaryFacts trip={selectedTrip} />
 
         {/* Coordinates */}
           <div className="rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] p-3">

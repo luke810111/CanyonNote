@@ -8,6 +8,7 @@ import MediaViewer from "@/components/canyon/MediaViewer";
 import TripMediaGallery from "@/components/canyon/TripMediaGallery";
 import TripReportList from "@/components/canyon/TripReportList";
 import WaypointManager, { type WaypointItem } from "@/components/canyon/WaypointManager";
+import { activityLabel } from "@/lib/trips/activity";
 
 const RouteMapWithChart = dynamic(() => import("@/components/RouteMapWithChart"), {
   ssr: false,
@@ -99,6 +100,7 @@ interface CanyonInfo {
 }
 
 interface CanyonDetailClientProps {
+  initialTripId?: string;
   trips: TripReport[];
   creatorNames: Record<string, string | null>;
   mediaByTripId: Record<string, TripMediaItem[]>;
@@ -107,8 +109,10 @@ interface CanyonDetailClientProps {
   currentUserId: string | null;
 }
 
-export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId, waypoints, canyon, currentUserId }: CanyonDetailClientProps) {
-  const [selectedTripId, setSelectedTripId] = useState<string>(trips[0]?.id ?? "");
+export default function CanyonDetailClient({ trips, initialTripId, creatorNames, mediaByTripId, waypoints, canyon, currentUserId }: CanyonDetailClientProps) {
+  const [selectedTripId, setSelectedTripId] = useState<string>(
+    trips.find((trip) => trip.id === initialTripId)?.id ?? trips[0]?.id ?? "",
+  );
   const [viewerMediaId, setViewerMediaId] = useState<string | null>(null);
   const [focusPoint, setFocusPoint] = useState<{ lat: number; lng: number } | null>(null);
   const split = useMediaSplitPanel();
@@ -144,10 +148,10 @@ export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId,
   const hasMap = Boolean(selectedTrip?.gpx_data);
   const currentParkingLat = selectedTrip?.parking_lat ?? canyon.parking_lat;
   const currentParkingLng = selectedTrip?.parking_lng ?? canyon.parking_lng;
-  const currentEntryLat = selectedTrip?.entry_lat ?? canyon.entry_lat;
-  const currentEntryLng = selectedTrip?.entry_lng ?? canyon.entry_lng;
-  const currentExitLat = selectedTrip?.exit_lat ?? canyon.exit_lat;
-  const currentExitLng = selectedTrip?.exit_lng ?? canyon.exit_lng;
+  const currentEntryLat = selectedTrip?.entry_lat ?? null;
+  const currentEntryLng = selectedTrip?.entry_lng ?? null;
+  const currentExitLat = selectedTrip?.exit_lat ?? null;
+  const currentExitLng = selectedTrip?.exit_lng ?? null;
   const currentLocationMarkers = useMemo(
     () => [
       currentParkingLat != null && currentParkingLng != null
@@ -232,27 +236,30 @@ export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId,
         <div>
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-3xl font-bold text-[#1F331F]">{canyon.name}</h2>
-            {canyon.summary_facts.avg_rating != null && (
+            {selectedTrip?.rating != null && (
               <div className="flex shrink-0 flex-col items-center rounded-xl border border-[#D5DEC9] bg-[#FFFEF8] px-3 py-2">
                 <div className="flex gap-0.5">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <span
                       key={star}
                       className="text-xl leading-none"
-                      style={{ color: star <= Math.round(canyon.summary_facts.avg_rating!) ? "#F59E0B" : "#D1D5DB" }}
+                      style={{ color: star <= Math.round(selectedTrip.rating!) ? "#F59E0B" : "#D1D5DB" }}
                     >
                       ★
                     </span>
                   ))}
                 </div>
                 <span className="mt-0.5 text-xs text-[#9EB89B]">
-                  {canyon.summary_facts.avg_rating.toFixed(1)} / 5
+                  {selectedTrip.rating.toFixed(1)} / 5
                 </span>
               </div>
             )}
           </div>
           <div className="mt-1 flex flex-wrap gap-2 text-sm text-[#4E654D]">
             <span>{canyon.region}</span>
+            {[...new Set(trips.map((trip) => activityLabel(trip.activity_type)))].map((label) => (
+              <span key={label} className="rounded-full bg-[#DCE7D3] px-2 text-xs">{label}</span>
+            ))}
             {canyon.river_system && <span>· {canyon.river_system}</span>}
           </div>
           {canyon.description && (
@@ -260,7 +267,7 @@ export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId,
           )}
         </div>
 
-        <CanyonSummaryFacts facts={canyon.summary_facts} />
+        {selectedTrip && <CanyonSummaryFacts trip={selectedTrip} />}
 
         <div className="min-w-0 rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] p-4">
           <h3 className="mb-2 text-sm font-semibold text-[#678264]">位置資訊</h3>
@@ -277,7 +284,7 @@ export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId,
                   {currentParkingLat.toFixed(5)}, {currentParkingLng.toFixed(5)}
                 </p>
               </div>
-            ) : null}
+            ) : <p className="text-xs text-[#678264]">停車場未記錄</p>}
             {currentEntryLat != null && currentEntryLng != null ? (
               <div className="min-w-0">
                 <p className="text-[#678264]">入溪點</p>
@@ -285,7 +292,7 @@ export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId,
                   {currentEntryLat.toFixed(5)}, {currentEntryLng.toFixed(5)}
                 </p>
               </div>
-            ) : null}
+            ) : <p className="text-xs text-[#678264]">入溪點未記錄</p>}
             {currentExitLat != null && currentExitLng != null ? (
               <div className="min-w-0">
                 <p className="text-[#678264]">出溪點</p>
@@ -293,7 +300,7 @@ export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId,
                   {currentExitLat.toFixed(5)}, {currentExitLng.toFixed(5)}
                 </p>
               </div>
-            ) : null}
+            ) : <p className="text-xs text-[#678264]">出溪點未記錄</p>}
           </div>
           {selectedTrip?.shuttle_info && (
             <div className="mt-3 border-t border-[#E6EDE0] pt-3">
@@ -310,6 +317,7 @@ export default function CanyonDetailClient({ trips, creatorNames, mediaByTripId,
         />
 
         <TripReportList
+          routeName={canyon.name}
           trips={trips}
           selectedTripId={selectedTripId}
           onSelect={setSelectedTripId}

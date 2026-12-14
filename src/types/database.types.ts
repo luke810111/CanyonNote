@@ -101,6 +101,7 @@ export type Database = {
           parking_lat: number | null
           parking_lng: number | null
           region: string
+          review_status: string
           river_system: string | null
           slug: string
           updated_at: string
@@ -119,6 +120,7 @@ export type Database = {
           parking_lat?: number | null
           parking_lng?: number | null
           region: string
+          review_status?: string
           river_system?: string | null
           slug: string
           updated_at?: string
@@ -136,6 +138,7 @@ export type Database = {
           parking_lat?: number | null
           parking_lng?: number | null
           region?: string
+          review_status?: string
           river_system?: string | null
           slug?: string
           updated_at?: string
@@ -225,6 +228,19 @@ export type Database = {
         }
         Relationships: []
       }
+      route_administrators: {
+        Row: {
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          user_id: string
+        }
+        Update: {
+          user_id?: string
+        }
+        Relationships: []
+      }
       trip_annotations: {
         Row: {
           created_at: string
@@ -267,6 +283,7 @@ export type Database = {
       trip_reports: {
         Row: {
           a_rating: number | null
+          activity_type: string | null
           approach_time_min: number | null
           canyon_id: string
           created_at: string
@@ -303,6 +320,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           a_rating?: number | null
+          activity_type?: string | null
           approach_time_min?: number | null
           canyon_id: string
           created_at?: string
@@ -338,6 +356,7 @@ export type Database = {
         }
         Update: {
           a_rating?: number | null
+          activity_type?: string | null
           approach_time_min?: number | null
           canyon_id?: string
           created_at?: string
@@ -386,7 +405,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_read_canyon: { Args: { route_id: string }; Returns: boolean }
+      can_read_trip: { Args: { report_id: string }; Returns: boolean }
+      is_route_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      merge_pending_route: {
+        Args: { source_id: string; target_id: string }
+        Returns: undefined
+      }
+      review_route: {
+        Args: { official_name: string; route_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

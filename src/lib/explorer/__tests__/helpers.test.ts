@@ -5,6 +5,7 @@ import type { ExplorerRoute } from "@/types/canyon";
 function makeRoute(name: string, likeCount = 0, track: [number, number][] | null = [[24.0, 121.0]]): ExplorerRoute {
   const trip = {
     id: "trip-1", trip_date: "2024-01-01", like_count: likeCount,
+    activity_type: "canyoning", creator_display_name: null,
     simplified_track: track, gpx_data: null,
     parking_lat: null, parking_lng: null, entry_lat: null, entry_lng: null, exit_lat: null, exit_lng: null,
     distance_km: null, duration_min: null, elevation_gain: null, elevation_loss: null,
