@@ -1,7 +1,8 @@
 import type { Database } from "@/types/database.types";
+import type { ReviewDatabase } from "@/lib/routes/schema";
 
 export type Canyon = Database["public"]["Tables"]["canyons"]["Row"];
-export type TripReport = Database["public"]["Tables"]["trip_reports"]["Row"];
+export type TripReport = ReviewDatabase["public"]["Tables"]["trip_reports"]["Row"];
 export type TripReportWithProfile = TripReport & {
   profiles: { display_name: string | null } | null;
 };
@@ -92,6 +93,7 @@ export interface CanyonSummaryFacts {
 /** A single trip report as used in the fullscreen explorer */
 export interface ExplorerTripReport {
     id: string;
+    activity_type: string | null;
     trip_date: string;
     like_count: number;
     creator_display_name: string | null;

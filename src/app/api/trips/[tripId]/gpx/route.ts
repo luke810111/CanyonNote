@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createSupabasePublic } from "@/lib/supabase/server";
+import { createSupabaseServer } from "@/lib/supabase/server";
 
 export async function GET(
   _req: NextRequest,
@@ -7,7 +7,8 @@ export async function GET(
 ) {
   const { tripId } = await params;
 
-  const supabase = createSupabasePublic();
+  // RLS allows the owner/admin to download a pending report without making it public.
+  const supabase = await createSupabaseServer();
 
   const { data, error } = await supabase
     .from("trip_reports")
@@ -23,7 +24,7 @@ export async function GET(
     return NextResponse.json({ error: "No GPX data for this trip" }, { status: 404 });
   }
 
-  // Extract track name from GPX — same logic as TripReportList.extractGpxName
+  // Download retains the original track name; public titles use the official route name.
   const gpxNameMatch =
     data.gpx_data.match(/<trk>[\s\S]*?<name>([^<]+)<\/name>/) ??
     data.gpx_data.match(/<name>([^<]+)<\/name>/);
@@ -40,7 +41,7 @@ export async function GET(
     headers: {
       "Content-Type": "application/gpx+xml",
       "Content-Disposition": `attachment; filename="gpx.gpx"; filename*=UTF-8''${encodedFilename}`,
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": "private, no-store",
     },
   });
 }

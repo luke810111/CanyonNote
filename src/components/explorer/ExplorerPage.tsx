@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
 import type { ExplorerRoute } from "@/types/canyon";
 import type { HoverPoint } from "@/components/elevation/ElevationChart";
-import { searchRoutes } from "@/lib/explorer/helpers";
+import { searchRoutes, filterRoutesByActivity } from "@/lib/explorer/helpers";
+import ActivityFilter from "@/components/explorer/ActivityFilter";
+import type { ActivityFilter as ActivityFilterValue } from "@/lib/trips/activity";
 import CardOverviewGrid from "@/components/explorer/CardOverviewGrid";
 import { sortRoutesForCardOverview } from "@/lib/explorer/helpers";
 import SearchBar from "@/components/explorer/SearchBar";
@@ -39,7 +41,11 @@ interface ExplorerPageProps {
 
 export default function ExplorerPage({ routes, authUser, initialViewMode = "cards" }: ExplorerPageProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [filteredRoutes, setFilteredRoutes] = useState<ExplorerRoute[]>(routes);
+  const [activity, setActivity] = useState<ActivityFilterValue>("all");
+  const filteredRoutes = useMemo(
+    () => filterRoutesByActivity(searchRoutes(routes, searchQuery), activity),
+    [routes, searchQuery, activity],
+  );
   const [viewMode, setViewMode] = useState<"cards" | "map">(initialViewMode);
   const [selectedRoute, setSelectedRoute] = useState<ExplorerRoute | null>(null);
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
@@ -98,8 +104,7 @@ export default function ExplorerPage({ routes, authUser, initialViewMode = "card
 
   // Recompute filtered routes when query or source routes change
   useEffect(() => {
-    const results = searchRoutes(routes, searchQuery);
-    setFilteredRoutes(results);
+    const results = filteredRoutes;
 
     // Auto-select when exactly one result remains
     if (results.length === 1 && searchQuery.trim()) {
@@ -109,8 +114,11 @@ export default function ExplorerPage({ routes, authUser, initialViewMode = "card
       setSelectedTripId(tripId);
       setIsPanelOpen(true);
       if (tripId) void fetchGpxData(tripId);
+    } else {
+      setSelectedRoute((current) => current ? results.find((route) => route.id === current.id) ?? null : null);
     }
-  }, [searchQuery, routes, fetchGpxData]);
+    setHoveredPoint(null);
+  }, [searchQuery, filteredRoutes, fetchGpxData]);
 
   // Derive the active trip — inject fetched gpx_data if available
   const baseTrip =
@@ -130,6 +138,11 @@ export default function ExplorerPage({ routes, authUser, initialViewMode = "card
     setMobilePanelExpanded(isMobile);
     if (tripId) void fetchGpxData(tripId);
   };
+
+  const activeTripId = baseTrip?.id;
+  useEffect(() => {
+    if (activeTripId) void fetchGpxData(activeTripId);
+  }, [activeTripId, fetchGpxData]);
 
   const viewModeTabs = (
     <div className="flex gap-2">
@@ -198,6 +211,7 @@ export default function ExplorerPage({ routes, authUser, initialViewMode = "card
 
           {/* Desktop tabs — hidden on mobile */}
           {!isMobile && viewModeTabs}
+          <ActivityFilter value={activity} onChange={setActivity} />
           <SearchBar
             query={searchQuery}
             onChange={setSearchQuery}
@@ -317,6 +331,7 @@ export default function ExplorerPage({ routes, authUser, initialViewMode = "card
 
         {/* Desktop tabs — hidden on mobile */}
         {!isMobile && viewModeTabs}
+        <ActivityFilter value={activity} onChange={setActivity} />
         <SearchBar
           query={searchQuery}
           onChange={setSearchQuery}
@@ -387,8 +402,9 @@ export default function ExplorerPage({ routes, authUser, initialViewMode = "card
           onMobileExpandedChange={setMobilePanelExpanded}
         >
           <TripList
+            routeName={selectedRoute.name}
             trips={selectedRoute.trip_reports}
-            selectedTripId={selectedTripId}
+            selectedTripId={selectedTrip?.id ?? null}
             onSelect={(tripId) => {
               setSelectedTripId(tripId);
               void fetchGpxData(tripId);
@@ -406,9 +422,9 @@ export default function ExplorerPage({ routes, authUser, initialViewMode = "card
       {showInfoFooter && (
         <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-[950] pb-safe md:bottom-4 md:left-4 md:right-auto md:max-w-md">
           <div className="pointer-events-auto rounded-xl border border-[#2A3A2A] bg-[#162417]/90 px-4 py-3 text-[#C8D7C5] shadow-lg backdrop-blur-sm">
-            <p className="text-sm font-semibold text-[#F2F7EF]">台灣溪降路線資料庫</p>
+            <p className="text-sm font-semibold text-[#F2F7EF]">溯溪與溪降探訪紀錄</p>
             <p className="mt-1 text-xs leading-relaxed text-[#C8D7C5] sm:text-sm">
-              台灣溪降路線資料庫，整理社群的 GPX 軌跡與探訪紀錄，方便快速查看路線、海拔與歷次探訪資訊。
+              整理個人的溯溪與溪降 GPX 軌跡及探訪影像，公開供查閱路線、海拔與歷次行程紀錄。
             </p>
             <div className="mt-2 flex flex-col gap-1 text-[11px] text-[#9DB69A] sm:text-xs">
               <p>⚠️ 目前為早期版本（{APP_VERSION}），資料由社群整理，僅供參考。</p>

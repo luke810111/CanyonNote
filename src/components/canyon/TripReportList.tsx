@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import type { TripReport } from "@/types/canyon";
+import { tripTitle } from "@/lib/routes/titles";
+import { activityLabel, formatTripDifficulty } from "@/lib/trips/activity";
 
 const WATER_LABELS: Record<string, string> = {
   dry: "乾旱",
@@ -21,6 +23,7 @@ const WATER_COLORS: Record<string, string> = {
 };
 
 interface TripReportListProps {
+  routeName: string;
   trips: TripReport[];
   selectedTripId?: string;
   onSelect?: (tripId: string) => void;
@@ -52,21 +55,8 @@ function getTripDateLabel(trip: TripReport): string {
   return days ? `${trip.trip_date} (${days}天)` : trip.trip_date;
 }
 
-function extractGpxName(gpxData: string | null): string | null {
-  if (!gpxData) return null;
-  const match = gpxData.match(/<trk>[\s\S]*?<name>([^<]+)<\/name>/)
-    ?? gpxData.match(/<name>([^<]+)<\/name>/);
-  return match?.[1]?.trim() || null;
-}
-
 function formatDifficulty(trip: TripReport): string {
-  const parts = [
-    trip.v_rating != null ? `V${trip.v_rating}` : null,
-    trip.a_rating != null ? `A${trip.a_rating}` : null,
-    trip.t_rating != null ? `${trip.t_rating}` : null,
-  ].filter(Boolean);
-
-  return parts.length > 0 ? parts.join(" ") : "—";
+  return formatTripDifficulty(trip);
 }
 
 function formatMin(min: number | null): string {
@@ -97,7 +87,7 @@ function StatItem({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function TripReportList({ trips, selectedTripId, onSelect, creatorNames }: TripReportListProps) {
+export default function TripReportList({ routeName, trips, selectedTripId, onSelect, creatorNames }: TripReportListProps) {
   const [openTripId, setOpenTripId] = useState<string | null>(trips[0]?.id ?? null);
 
   if (trips.length === 0) return null;
@@ -107,7 +97,7 @@ export default function TripReportList({ trips, selectedTripId, onSelect, creato
       <h3 className="mb-3 text-lg font-semibold text-[#1F331F]">探訪紀錄</h3>
       <div className="relative space-y-3 pl-3 before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-[#D5DEC9] sm:pl-4">
         {trips.map((trip) => {
-          const gpxName = extractGpxName(trip.gpx_data) ?? "GPX 軌跡";
+          const gpxName = tripTitle(routeName, trip.trip_date);
           const isOpen = openTripId === trip.id;
           const totalDrop = formatMeters(getTotalDrop(trip));
           const totalTime = computeTotalTime(trip);
@@ -131,6 +121,7 @@ export default function TripReportList({ trips, selectedTripId, onSelect, creato
                   aria-label={`切換到 ${gpxName} GPX`}
                 >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-xs font-medium text-[#4E654D]">{activityLabel(trip.activity_type)}</span>
                     <span className="truncate text-base font-semibold text-[#1F331F]">{gpxName}</span>
                     <span className="text-xs text-[#678264]">
                       {getTripDateLabel(trip)}

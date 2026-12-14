@@ -8,6 +8,7 @@ import type { ExplorerRoute, ExplorerTripReport } from "@/types/canyon";
 
 type RawExplorerTrip = {
   id: string;
+  activity_type: string | null;
   trip_date: string;
   like_count: number;
   simplified_track: unknown;
@@ -89,7 +90,7 @@ export const getExplorerRoutes = unstable_cache(
       id, slug, name, region, river_system, description,
       parking_lat, parking_lng, entry_lat, entry_lng, exit_lat, exit_lng,
       trip_reports (
-        id, trip_date, like_count, simplified_track,
+        id, activity_type, trip_date, like_count, simplified_track,
         parking_lat, parking_lng, entry_lat, entry_lng, exit_lat, exit_lng,
         distance_km, duration_min, elevation_gain, elevation_loss,
         max_elevation, min_elevation, rating, v_rating, a_rating,

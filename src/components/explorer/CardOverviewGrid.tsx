@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ExplorerRoute } from "@/types/canyon";
+import { activityLabel, formatTripDifficulty } from "@/lib/trips/activity";
 
 interface CardOverviewGridProps {
   routes: ExplorerRoute[];
@@ -97,9 +98,6 @@ export default function CardOverviewGrid({ routes, searchQuery, onClearSearch }:
       {routes.map((route) => {
         const trip = route.default_trip;
         const rating = trip?.rating ?? null;
-        const vRating = trip?.v_rating ?? null;
-        const aRating = trip?.a_rating ?? null;
-        const tRating = trip?.t_rating ?? null;
         const distance = trip?.distance_km ?? null;
         const totalDrop =
           trip?.max_elevation !== null &&
@@ -109,17 +107,12 @@ export default function CardOverviewGrid({ routes, searchQuery, onClearSearch }:
             ? Math.round(trip.max_elevation - trip.min_elevation)
             : null;
 
-        const difficultyParts = [
-          vRating !== null ? `V${vRating}` : null,
-          aRating !== null ? `A${aRating}` : null,
-          tRating !== null ? tRating : null,
-        ].filter(Boolean);
-        const difficultyBadge = difficultyParts.length > 0 ? difficultyParts.join(" ") : null;
+        const difficultyBadge = trip ? formatTripDifficulty(trip) : "未評級";
 
         return (
           <Link
             key={route.id}
-            href={`/canyons/${route.slug}`}
+            href={`/canyons/${route.slug}${trip ? `?trip=${trip.id}` : ""}`}
             className="group overflow-hidden rounded-2xl border border-[#D2D9C8] bg-[#FFFDF7] shadow-sm transition-shadow hover:shadow-md"
           >
             {/* Track minimap */}
@@ -145,6 +138,10 @@ export default function CardOverviewGrid({ routes, searchQuery, onClearSearch }:
               </div>
 
               {/* Stats row */}
+              <p className="text-xs text-[#4E654D]">
+                活動：{[...new Set(route.trip_reports.map((report) => activityLabel(report.activity_type)))].join("／")}
+                {trip && <span className="ml-2">預覽：{activityLabel(trip.activity_type)} · {trip.trip_date}</span>}
+              </p>
               <div className="flex gap-4 text-sm text-[#3E4E3D]">
                 <span title="難度">
                   🪢 {difficultyBadge ?? "—"}

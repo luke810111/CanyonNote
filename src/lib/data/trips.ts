@@ -2,6 +2,7 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 
 export interface UserTripReport {
   id: string;
+  activity_type: string | null;
   canyon_id: string;
   trip_date: string;
   distance_km: number | null;
@@ -17,6 +18,7 @@ export interface UserTripReport {
   canyon: {
     slug: string;
     name: string;
+    review_status?: "pending" | "approved";
   } | null;
 }
 
@@ -32,6 +34,7 @@ export async function getUserTripReports(userId: string): Promise<UserTripReport
       id,
       canyon_id,
       trip_date,
+      activity_type,
       distance_km,
       duration_min,
       total_drop_m,
@@ -42,7 +45,7 @@ export async function getUserTripReports(userId: string): Promise<UserTripReport
       return_time_min,
       notes,
       created_at,
-      canyons(slug, name)
+      canyons(slug, name, review_status)
     `)
     .eq("created_by", userId)
     .order("trip_date", { ascending: false });
@@ -59,6 +62,7 @@ export async function getUserTripReports(userId: string): Promise<UserTripReport
     id: row.id,
     canyon_id: row.canyon_id,
     trip_date: row.trip_date,
+    activity_type: row.activity_type,
     distance_km: row.distance_km,
     duration_min: row.duration_min,
     total_drop_m: row.total_drop_m,
@@ -70,7 +74,7 @@ export async function getUserTripReports(userId: string): Promise<UserTripReport
     notes: row.notes,
     created_at: row.created_at,
     canyon: row.canyons
-      ? { slug: row.canyons.slug, name: row.canyons.name }
+      ? { slug: row.canyons.slug, name: row.canyons.name, review_status: row.canyons.review_status }
       : null,
   }));
 
@@ -91,6 +95,7 @@ export async function getTripReportById(
       id,
       canyon_id,
       trip_date,
+      activity_type,
       distance_km,
       duration_min,
       total_drop_m,
@@ -131,6 +136,7 @@ export async function getTripReportById(
     id: row.id,
     canyon_id: row.canyon_id,
     trip_date: row.trip_date,
+    activity_type: row.activity_type,
     distance_km: row.distance_km,
     duration_min: row.duration_min,
     total_drop_m: row.total_drop_m,
@@ -155,6 +161,7 @@ export async function getTripReportById(
  */
 export interface TripReportEditData {
   id: string;
+  activity_type: string | null;
   canyon_id: string;
   canyon_slug: string;
   canyon_name: string;
@@ -198,6 +205,7 @@ export async function getTripReportForEdit(
       id,
       canyon_id,
       trip_date,
+      activity_type,
       gpx_data,
       simplified_track,
       water_level,
@@ -239,6 +247,7 @@ export async function getTripReportForEdit(
     canyon_slug: row.canyons?.slug ?? "",
     canyon_name: row.canyons?.name ?? "",
     trip_date: row.trip_date,
+    activity_type: row.activity_type,
     gpx_data: row.gpx_data ?? null,
     simplified_track: row.simplified_track ?? null,
     water_level: row.water_level,

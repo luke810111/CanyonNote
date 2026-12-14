@@ -1,4 +1,14 @@
 import type { ExplorerRoute } from "@/types/canyon";
+import type { ActivityFilter } from "@/lib/trips/activity";
+
+/** Filter trips too, so previews, markers and the default GPX obey the filter. */
+export function filterRoutesByActivity(routes: ExplorerRoute[], activity: ActivityFilter): ExplorerRoute[] {
+  if (activity === "all") return routes;
+  return routes.flatMap((route) => {
+    const trips = route.trip_reports.filter((trip) => trip.activity_type === activity);
+    return trips.length ? [{ ...route, trip_reports: trips, default_trip: trips[0] }] : [];
+  });
+}
 
 function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371000;
@@ -94,8 +104,8 @@ export function getExplorerMarkerPosition(route: ExplorerRoute): [number, number
   const trackMidpoint = getTrackMidpoint(getDefaultTrack(route));
   if (trackMidpoint) return trackMidpoint;
 
-  if (route.entry_lat != null && route.entry_lng != null) {
-    return [route.entry_lat, route.entry_lng];
+  if (route.default_trip?.entry_lat != null && route.default_trip.entry_lng != null) {
+    return [route.default_trip.entry_lat, route.default_trip.entry_lng];
   }
 
   return getDefaultTrack(route)?.[0] ?? null;

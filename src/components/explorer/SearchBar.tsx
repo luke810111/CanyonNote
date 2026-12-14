@@ -8,7 +8,7 @@ interface SearchBarProps {
 
 export default function SearchBar({ query, onChange, onSearch }: SearchBarProps) {
   return (
-    <div className="relative flex-1 max-w-sm">
+    <div className="relative min-w-0 flex-1 max-w-sm">
       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9EB89B] text-sm pointer-events-none">
         🔍
       </span>

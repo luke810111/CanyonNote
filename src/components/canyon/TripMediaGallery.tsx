@@ -44,7 +44,7 @@ export default function TripMediaGallery({ items, selectedId, onSelect }: TripMe
             {item.media_type === "photo" && item.file_url ? (
               <img
                 src={item.file_url}
-                alt={item.caption ?? "溪降照片"}
+                alt={item.caption ?? "探訪照片"}
                 className="h-full w-full object-cover"
               />
             ) : (

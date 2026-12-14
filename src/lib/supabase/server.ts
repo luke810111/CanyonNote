@@ -1,11 +1,12 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-import type { Database } from "@/types/database.types";
+import type { ReviewDatabase } from "@/lib/routes/schema";
 
 export async function createSupabaseServer() {
   const cookieStore = await cookies();
-  return createServerClient<Database>(
+  // SSR 0.6 declares the older SDK generic order; normalize to the installed SDK.
+  return createServerClient<ReviewDatabase>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
@@ -24,7 +25,7 @@ export async function createSupabaseServer() {
         },
       },
     }
-  );
+  ) as unknown as SupabaseClient<ReviewDatabase>;
 }
 
 /**
@@ -33,7 +34,7 @@ export async function createSupabaseServer() {
  * This client uses the anon key and is suitable for public read-only queries.
  */
 export function createSupabasePublic() {
-  return createClient<Database>(
+  return createClient<ReviewDatabase>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
