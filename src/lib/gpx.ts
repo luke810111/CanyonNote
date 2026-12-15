@@ -136,8 +136,14 @@ export function calculateRouteMetrics(points: TrackPoint[]): RouteMetrics {
     maxElevation: Math.round(Math.max(...elevations)),
     minElevation: Math.round(Math.min(...elevations)),
     totalDropM,
-    recordDate: startTime ? startTime.toISOString().slice(0, 10) : "",
+    recordDate: startTime ? taipeiDate(startTime) : "",
   };
+}
+
+const TAIPEI_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+function taipeiDate(time: Date): string {
+  return new Date(time.getTime() + TAIPEI_OFFSET_MS).toISOString().slice(0, 10);
 }
 
 function haversineDistanceM(lat1: number, lon1: number, lat2: number, lon2: number): number {
