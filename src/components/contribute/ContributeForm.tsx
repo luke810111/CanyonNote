@@ -722,13 +722,17 @@ export default function ContributeForm({
                   <span className="text-[#D2A9A1]">尚未上傳 GPX</span>
                 )}
               </p>
-              <button
-                type="button"
-                onClick={() => setReplaceGpx(true)}
-                className="rounded-full border border-[#9DB69A] px-3 py-1 text-xs font-medium text-[#162417] transition hover:bg-[#EEF4EA]"
-              >
-                {initialData.gpx_data ? "更換" : "上傳"}
-              </button>
+              {initialData.gpx_data ? (
+                <span className="text-xs text-[#587155]">GPX 目前不可更換</span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setReplaceGpx(true)}
+                  className="rounded-full border border-[#9DB69A] px-3 py-1 text-xs font-medium text-[#162417] transition hover:bg-[#EEF4EA]"
+                >
+                  上傳
+                </button>
+              )}
             </div>
           )}
 
