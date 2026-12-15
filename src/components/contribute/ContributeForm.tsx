@@ -760,9 +760,11 @@ export default function ContributeForm({
             name="trip_date"
             type="date"
             required
+            readOnly
             defaultValue={preview?.trip_date ?? ""}
-            className={inputCls}
+            className={`${inputCls} cursor-not-allowed opacity-80`}
           />
+          <p className="text-xs text-[#587155]">依 GPX 起點的台北時間自動帶入，無法手動修改。</p>
         </div>
       )}
 
