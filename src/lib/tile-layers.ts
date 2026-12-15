@@ -39,6 +39,6 @@ export const TILE_LAYERS: Record<TileLayerId, TileLayerConfig> = {
   },
 };
 
-export const DEFAULT_TILE_LAYER: TileLayerId = "osm";
+export const DEFAULT_TILE_LAYER: TileLayerId = "rudy";
 
 export const TILE_LAYER_LIST = Object.values(TILE_LAYERS);
