@@ -15,6 +15,7 @@ import SearchBar from "@/components/explorer/SearchBar";
 import RouteInfoPanel from "@/components/explorer/RouteInfoPanel";
 import TripList from "@/components/explorer/TripList";
 import ElevationPanel from "@/components/explorer/ElevationPanel";
+import DynamicElevationChart from "@/components/elevation/DynamicElevationChart";
 import CanyonNoteLogo from "@/components/brand/CanyonNoteLogo";
 import { logoutAction } from "@/lib/auth/actions";
 import { APP_VERSION } from "@/lib/app-version";
@@ -131,6 +132,7 @@ export default function ExplorerPage({ routes, authUser, initialViewMode = "card
   const showInfoFooter = !(isPanelOpen && selectedTrip?.gpx_data);
 
   const handleRouteClick = (route: ExplorerRoute) => {
+    setHoveredPoint(null);
     setSelectedRoute(route);
     const tripId = route.default_trip?.id ?? null;
     setSelectedTripId(tripId);
@@ -290,6 +292,8 @@ export default function ExplorerPage({ routes, authUser, initialViewMode = "card
           selectedTrack={selectedTrip?.simplified_track ?? null}
           onRouteClick={handleRouteClick}
           hoveredPoint={hoveredPoint}
+          gpxData={selectedTrip?.gpx_data}
+          onHoverPoint={setHoveredPoint}
         />
       </div>
 
@@ -401,11 +405,19 @@ export default function ExplorerPage({ routes, authUser, initialViewMode = "card
           mobileExpanded={mobilePanelExpanded}
           onMobileExpandedChange={setMobilePanelExpanded}
         >
+          {isMobile && selectedTrip.gpx_data && (
+            <details key={selectedTrip.id} className="rounded-lg border border-[#D5DEC9]">
+              <summary className="cursor-pointer px-3 py-3 text-sm font-medium text-[#4E654D]">海拔高度圖</summary>
+              <DynamicElevationChart gpxData={selectedTrip.gpx_data} onHoverPoint={setHoveredPoint}
+                activePoint={hoveredPoint} mobileCompact compactMode="sheet" />
+            </details>
+          )}
           <TripList
             routeName={selectedRoute.name}
             trips={selectedRoute.trip_reports}
             selectedTripId={selectedTrip?.id ?? null}
             onSelect={(tripId) => {
+              setHoveredPoint(null);
               setSelectedTripId(tripId);
               void fetchGpxData(tripId);
             }}
@@ -415,7 +427,7 @@ export default function ExplorerPage({ routes, authUser, initialViewMode = "card
 
       {/* DESKTOP: elevation chart bottom-left, below route info panel */}
       {!isMobile && isPanelOpen && selectedTrip?.gpx_data && (
-        <ElevationPanel gpxData={selectedTrip.gpx_data} onHoverPoint={setHoveredPoint} rightOffset={panelWidth} />
+        <ElevationPanel key={selectedTrip.id} gpxData={selectedTrip.gpx_data} onHoverPoint={setHoveredPoint} activePoint={hoveredPoint} rightOffset={panelWidth} />
       )}
 
       {/* BOTTOM INFO BAR — lightweight about / feedback entry */}

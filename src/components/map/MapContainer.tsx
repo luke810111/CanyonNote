@@ -7,6 +7,8 @@ import type { LatLngBoundsExpression } from "leaflet";
 
 import { gpxToGeoJson, parseGpxWaypoints } from "@/lib/gpx";
 import { TILE_LAYERS, DEFAULT_TILE_LAYER, type TileLayerId } from "@/lib/tile-layers";
+import TrackInspection, { MapResizeObserver } from "@/components/map/TrackInspection";
+import type { HoverPoint } from "@/components/elevation/ElevationChart";
 
 // ── Canyoneering marker icon ───────────────────────────────────────────────
 
@@ -96,6 +98,7 @@ interface CanyonMapProps {
   color?: string;
   interactive?: boolean;
   hoveredPoint?: { lat: number; lng: number } | null;
+  onHoverPoint?: (point: HoverPoint | null) => void;
   tileLayerId?: TileLayerId;
   waypoints?: Array<{
     id: string;
@@ -123,6 +126,7 @@ export default function MapContainer({
   color = "#FF6B35",
   interactive = true,
   hoveredPoint,
+  onHoverPoint,
   tileLayerId,
   waypoints = [],
   media = [],
@@ -181,6 +185,8 @@ export default function MapContainer({
       zoomControl={interactive}
       attributionControl
     >
+      <MapResizeObserver />
+      {interactive && onHoverPoint && <TrackInspection gpxData={gpxData} onHoverPoint={onHoverPoint} />}
       <TileLayer
         key={tileConfig.id}
         attribution={tileConfig.attribution}

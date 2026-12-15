@@ -136,7 +136,7 @@ export default function RouteInfoPanel({
           <span className="h-1 w-10 rounded-full bg-[#D5DEC9]" />
         </div>
       )}
-      {/* Header — mobile collapsed: region + name only; expanded: full with rating & link */}
+      {/* The detail entry remains visible even when the mobile panel is collapsed. */}
       <div
         className={`flex shrink-0 items-center justify-between gap-2 px-4 ${isMobile ? "py-3" : "border-b border-[#E6EDE0] pb-3 pt-4"}`}
         onClick={isMobile ? () => setMobileExpanded(!mobileExpanded) : undefined}
@@ -152,17 +152,15 @@ export default function RouteInfoPanel({
             )}
             <h2 className="truncate text-base font-bold leading-tight text-[#1F331F]">{route.name}</h2>
           </div>
-          {/* Extra info — only when expanded or desktop */}
-          {(!isMobile || mobileExpanded) && (
+          {/* Primary action — always visible */}
             <div className="mt-1 flex items-center gap-2 flex-wrap">
               <Link
                 href={`/canyons/${route.slug}?trip=${selectedTrip.id}`}
-                className="shrink-0 flex items-center gap-1 rounded-full border border-[#9DB69A] px-2 py-0.5 text-xs font-medium text-[#4E654D] transition hover:bg-[#EEF4EA] hover:text-[#1D2B1D]"
+                className="shrink-0 flex min-h-11 items-center gap-2 rounded-lg bg-[#1F331F] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#365735]"
                 aria-label={`前往 ${route.name} 溪谷頁`}
                 onClick={(e) => e.stopPropagation()}
               >
-                <span>↗</span>
-                <span>溪谷頁</span>
+                <span>查看溪谷詳情 →</span>
               </Link>
               {selectedTrip.rating !== null && (
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -171,7 +169,6 @@ export default function RouteInfoPanel({
                 </div>
               )}
             </div>
-          )}
         </div>
         {/* Right: collapse indicator (mobile) or close button (desktop) */}
         {isMobile ? (

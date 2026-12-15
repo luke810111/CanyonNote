@@ -9,6 +9,7 @@ import TripMediaGallery from "@/components/canyon/TripMediaGallery";
 import TripReportList from "@/components/canyon/TripReportList";
 import WaypointManager, { type WaypointItem } from "@/components/canyon/WaypointManager";
 import { activityLabel } from "@/lib/trips/activity";
+import { clampSidebarFraction } from "@/lib/map/track-inspection";
 
 const RouteMapWithChart = dynamic(() => import("@/components/RouteMapWithChart"), {
   ssr: false,
@@ -20,22 +21,14 @@ const RouteMapWithChart = dynamic(() => import("@/components/RouteMapWithChart")
 });
 
 // ---------------------------------------------------------------------------
-// Split-view resize: the media viewer shares the map block's space with the
-// map (desktop: side-by-side, mobile: stacked) instead of overlaying it.
-// The viewer's share is capped at half of the shared block.
+// The entire tabbed sidebar shares space with the map, capped at two-thirds.
 // ---------------------------------------------------------------------------
 
 const MOBILE_QUERY = "(max-width: 767px)";
-const SPLIT_STORAGE_KEY = "canyonnote.mediaViewer.splitFraction";
-const MIN_FRACTION = 0.22;
-const MAX_FRACTION = 0.5;
-const DEFAULT_FRACTION = 0.4;
+const SPLIT_STORAGE_KEY = "canyonnote.detail.sidebarFraction";
+const DEFAULT_FRACTION = 1 / 3;
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-function useMediaSplitPanel() {
+function useSidebarSplitPanel() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [fraction, setFraction] = useState(DEFAULT_FRACTION);
@@ -47,9 +40,10 @@ function useMediaSplitPanel() {
     const mql = window.matchMedia(MOBILE_QUERY);
     const sync = (mobile: boolean) => {
       setIsMobile(mobile);
-      const key = `${SPLIT_STORAGE_KEY}.${mobile ? "mobile" : "desktop"}`;
-      const stored = Number(localStorage.getItem(key));
-      setFraction(stored > 0 ? clamp(stored, MIN_FRACTION, MAX_FRACTION) : DEFAULT_FRACTION);
+      try {
+        const stored = Number(localStorage.getItem(SPLIT_STORAGE_KEY));
+        setFraction(Number.isFinite(stored) && stored > 0 ? clampSidebarFraction(stored) : DEFAULT_FRACTION);
+      } catch { /* Storage may be disabled; keep the default. */ }
     };
     sync(mql.matches);
     const handleChange = (e: MediaQueryListEvent) => sync(e.matches);
@@ -58,29 +52,35 @@ function useMediaSplitPanel() {
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isMobile || e.button !== 0) return;
     dragging.current = true;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
-    document.body.style.userSelect = "none";
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragging.current || !containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
-    const next = isMobile
-      ? (rect.bottom - e.clientY) / rect.height
-      : (rect.right - e.clientX) / rect.width;
-    setFraction(clamp(next, MIN_FRACTION, MAX_FRACTION));
+    const next = clampSidebarFraction((rect.right - e.clientX) / Math.max(1, rect.width - 12));
+    fractionRef.current = next;
+    setFraction(next);
   };
 
   const handlePointerUp = () => {
     if (!dragging.current) return;
     dragging.current = false;
-    document.body.style.userSelect = "";
-    const key = `${SPLIT_STORAGE_KEY}.${isMobile ? "mobile" : "desktop"}`;
-    localStorage.setItem(key, String(fractionRef.current));
+    try { localStorage.setItem(SPLIT_STORAGE_KEY, String(fractionRef.current)); } catch { /* Optional persistence. */ }
   };
 
-  return { containerRef, isMobile, fraction, handlePointerDown, handlePointerMove, handlePointerUp };
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const next = clampSidebarFraction(e.key === "Home" ? 0.25 : e.key === "End" ? 2 / 3
+      : fractionRef.current + (e.key === "ArrowLeft" ? 0.025 : -0.025));
+    fractionRef.current = next;
+    setFraction(next);
+    try { localStorage.setItem(SPLIT_STORAGE_KEY, String(next)); } catch { /* Optional persistence. */ }
+  };
+  return { containerRef, isMobile, fraction, handlePointerDown, handlePointerMove, handlePointerUp, handleKeyDown };
 }
 
 interface CanyonInfo {
@@ -114,8 +114,9 @@ export default function CanyonDetailClient({ trips, initialTripId, creatorNames,
     trips.find((trip) => trip.id === initialTripId)?.id ?? trips[0]?.id ?? "",
   );
   const [viewerMediaId, setViewerMediaId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"info" | "media">("info");
   const [focusPoint, setFocusPoint] = useState<{ lat: number; lng: number } | null>(null);
-  const split = useMediaSplitPanel();
+  const split = useSidebarSplitPanel();
 
   const selectedTrip = trips.find((t) => t.id === selectedTripId) ?? trips[0] ?? null;
   const tripMedia = useMemo(
@@ -130,18 +131,17 @@ export default function CanyonDetailClient({ trips, initialTripId, creatorNames,
   }, [selectedTripId]);
 
   function handleSelectMedia(item: TripMediaItem) {
+    setActiveTab("media");
     setFocusPoint({ lat: item.lat, lng: item.lng });
     setViewerMediaId(item.id);
   }
 
-  const mapBlockRef = useRef<HTMLDivElement>(null);
+  const sidebarRef = useRef<HTMLDivElement>(null);
 
-  // On mobile the map block can be scrolled out of view by the time media is
-  // selected (e.g. from the gallery further down the page) — bring it back
-  // into view so the newly opened viewer (stacked below the map) is visible.
+  // A map marker can open media below the fold on mobile.
   useEffect(() => {
     if (viewerMediaId && split.isMobile) {
-      mapBlockRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      sidebarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [viewerMediaId, split.isMobile]);
 
@@ -168,12 +168,11 @@ export default function CanyonDetailClient({ trips, initialTripId, creatorNames,
   );
 
   return (
-    <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-8 md:pt-6">
-      {/* LEFT: Map (+ media viewer, split side-by-side / stacked, never overlaid) */}
+    <div ref={split.containerRef} className="flex flex-col gap-6 md:flex-row md:items-start md:gap-0 md:pt-6">
+      {/* LEFT: Map stays mounted when tabs change. */}
       {hasMap && (
-        <div ref={mapBlockRef} className="min-w-0 w-full md:sticky md:top-4 md:w-[72%]">
+        <div className="min-w-0 w-full md:sticky md:top-4 md:flex-1">
           <div
-            ref={split.containerRef}
             className="flex h-[62vh] w-full flex-col overflow-hidden rounded-xl border border-[#C9D4BE] md:h-[90vh] md:flex-row"
           >
             <div className="relative min-h-0 min-w-0 flex-1">
@@ -197,43 +196,36 @@ export default function CanyonDetailClient({ trips, initialTripId, creatorNames,
               />
             </div>
 
-            {viewerMediaId && (
-              <>
-                <div
-                  onPointerDown={split.handlePointerDown}
-                  onPointerMove={split.handlePointerMove}
-                  onPointerUp={split.handlePointerUp}
-                  onPointerCancel={split.handlePointerUp}
-                  className="relative z-10 flex h-3 shrink-0 touch-none items-center justify-center bg-[#0B0F0A] hover:bg-white/10 md:h-full md:w-3 md:cursor-col-resize"
-                  style={{ cursor: split.isMobile ? "row-resize" : undefined }}
-                >
-                  <div className="h-1 w-10 rounded-full bg-white/25 md:h-10 md:w-1" />
-                </div>
-
-                <div
-                  className="relative min-h-0 min-w-0 shrink-0"
-                  style={split.isMobile ? { height: `${split.fraction * 100}%` } : { width: `${split.fraction * 100}%` }}
-                >
-                  <MediaViewer
-                    items={tripMedia}
-                    activeId={viewerMediaId}
-                    onClose={() => setViewerMediaId(null)}
-                    onNavigate={(id) => {
-                      setViewerMediaId(id);
-                      const item = tripMedia.find((m) => m.id === id);
-                      if (item) setFocusPoint({ lat: item.lat, lng: item.lng });
-                    }}
-                  />
-                </div>
-              </>
-            )}
           </div>
         </div>
       )}
 
-      {/* RIGHT: Info + Trip Reports */}
-      <div className={`min-w-0 flex w-full flex-col gap-4 px-4 md:px-0 ${hasMap ? "md:w-[28%]" : ""}`}>
-        <div>
+      {hasMap && (
+        <div
+          role="separator"
+          aria-label="調整溪谷側欄寬度"
+          aria-orientation="vertical"
+          aria-valuemin={25}
+          aria-valuemax={67}
+          aria-valuenow={Math.round(split.fraction * 100)}
+          tabIndex={split.isMobile ? -1 : 0}
+          onPointerDown={split.handlePointerDown}
+          onPointerMove={split.handlePointerMove}
+          onPointerUp={split.handlePointerUp}
+          onPointerCancel={split.handlePointerUp}
+          onLostPointerCapture={split.handlePointerUp}
+          onKeyDown={split.handleKeyDown}
+          className="sticky top-4 hidden h-[90vh] w-3 shrink-0 touch-none select-none cursor-col-resize items-center justify-center rounded hover:bg-[#D5DEC9] focus-visible:outline-2 focus-visible:outline-[#3D8048] md:flex"
+        >
+          <span className="h-12 w-1 rounded bg-[#9DB69A]" />
+        </div>
+      )}
+      {/* RIGHT: shared, resizable information / media sidebar */}
+      <div ref={sidebarRef} className="min-w-0 flex w-full shrink-0 flex-col gap-4 px-4 md:sticky md:top-4 md:h-[90vh] md:px-0"
+        style={hasMap && !split.isMobile ? { width: `calc((100% - 12px) * ${split.fraction})` } : undefined}
+        data-testid="canyon-sidebar"
+      >
+        <div className="shrink-0">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-3xl font-bold text-[#1F331F]">{canyon.name}</h2>
             {selectedTrip?.rating != null && (
@@ -262,11 +254,33 @@ export default function CanyonDetailClient({ trips, initialTripId, creatorNames,
             ))}
             {canyon.river_system && <span>· {canyon.river_system}</span>}
           </div>
-          {canyon.description && (
-            <p className="mt-2 text-sm text-[#4E654D]">{canyon.description}</p>
-          )}
         </div>
 
+        <label className="flex shrink-0 flex-col gap-1 text-sm text-[#4E654D]">
+          探訪紀錄
+          <select aria-label="探訪紀錄" className="min-h-11 w-full rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] px-3"
+            value={selectedTripId} onChange={(event) => setSelectedTripId(event.target.value)}>
+            {trips.map((trip) => <option key={trip.id} value={trip.id}>{trip.trip_date} · {activityLabel(trip.activity_type)}</option>)}
+          </select>
+        </label>
+        <div role="tablist" aria-label="溪谷內容" className="flex shrink-0 border-b border-[#D5DEC9]">
+          {(["info", "media"] as const).map((tab) => (
+            <button key={tab} id={`canyon-tab-${tab}`} role="tab" aria-selected={activeTab === tab}
+              aria-controls={`canyon-panel-${tab}`} tabIndex={activeTab === tab ? 0 : -1}
+              onClick={() => setActiveTab(tab)}
+              onKeyDown={(event) => {
+                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                event.preventDefault();
+                const next = event.key === "Home" ? "info" : event.key === "End" ? "media" : tab === "info" ? "media" : "info";
+                setActiveTab(next);
+                document.getElementById(`canyon-tab-${next}`)?.focus();
+              }}
+              className={`min-h-11 flex-1 border-b-2 px-3 py-2 text-sm font-semibold ${activeTab === tab ? "border-[#3D8048] text-[#1F331F]" : "border-transparent text-[#678264]"}`}
+            >{tab === "info" ? "溪谷資訊" : `影像（${tripMedia.length}）`}</button>
+          ))}
+        </div>
+        <div id="canyon-panel-info" role="tabpanel" tabIndex={0} aria-labelledby="canyon-tab-info" hidden={activeTab !== "info"} className="min-h-0 space-y-4 md:flex-1 md:overflow-y-auto">
+        {canyon.description && <p className="text-sm text-[#4E654D]">{canyon.description}</p>}
         {selectedTrip && <CanyonSummaryFacts trip={selectedTrip} />}
 
         <div className="min-w-0 rounded-lg border border-[#D5DEC9] bg-[#FFFEF8] p-4">
@@ -276,7 +290,7 @@ export default function CanyonDetailClient({ trips, initialTripId, creatorNames,
               目前 GPX：{selectedTrip.trip_date}
             </p>
           )}
-          <div className="grid grid-cols-1 gap-2 text-sm md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 text-sm">
             {currentParkingLat != null && currentParkingLng != null ? (
               <div className="min-w-0">
                 <p className="text-[#678264]">停車場</p>
@@ -310,12 +324,6 @@ export default function CanyonDetailClient({ trips, initialTripId, creatorNames,
           )}
         </div>
 
-        <TripMediaGallery
-          items={tripMedia}
-          selectedId={viewerMediaId}
-          onSelect={handleSelectMedia}
-        />
-
         <TripReportList
           routeName={canyon.name}
           trips={trips}
@@ -330,6 +338,25 @@ export default function CanyonDetailClient({ trips, initialTripId, creatorNames,
           canyonSlug={canyon.slug}
           currentUserId={currentUserId}
         />
+        </div>
+        <div id="canyon-panel-media" role="tabpanel" tabIndex={0} aria-labelledby="canyon-tab-media" hidden={activeTab !== "media"} className="min-h-0 space-y-4 md:flex-1 md:overflow-y-auto">
+          {activeTab === "media" && (
+            <>
+              {viewerMediaId && (
+                <div className="h-[55svh] min-h-[300px] overflow-hidden rounded-xl md:h-[65vh]">
+                  <MediaViewer items={tripMedia} activeId={viewerMediaId}
+                    onClose={() => setViewerMediaId(null)}
+                    onNavigate={(id) => {
+                      const item = tripMedia.find((media) => media.id === id);
+                      if (item) handleSelectMedia(item);
+                    }} />
+                </div>
+              )}
+              <TripMediaGallery items={tripMedia} selectedId={viewerMediaId} onSelect={handleSelectMedia} />
+              {!tripMedia.length && <p className="py-8 text-center text-sm text-[#678264]">這次探訪尚無公開影像</p>}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

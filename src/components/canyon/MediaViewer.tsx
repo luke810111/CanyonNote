@@ -20,8 +20,7 @@ function toDrivePreviewUrl(url: string): string {
 /**
  * Media viewer panel. This is a plain content panel that fills whatever
  * space its parent gives it — the parent (CanyonDetailClient) is
- * responsible for the split-view layout and resize handle, so the map is
- * genuinely compressed rather than covered by this panel.
+ * responsible for the tabbed sidebar and resize handle.
  */
 export default function MediaViewer({ items, activeId, onClose, onNavigate }: MediaViewerProps) {
   const index = items.findIndex((item) => item.id === activeId);
@@ -31,6 +30,8 @@ export default function MediaViewer({ items, activeId, onClose, onNavigate }: Me
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
+      if (e.defaultPrevented || (e.target instanceof Element
+        && e.target.closest('input, select, textarea, [contenteditable="true"], [role="tab"], [role="separator"]'))) return;
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft" && index > 0) onNavigate(items[index - 1].id);
       if (e.key === "ArrowRight" && index < items.length - 1) onNavigate(items[index + 1].id);

@@ -10,44 +10,10 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  ReferenceLine,
+  ReferenceDot,
 } from "recharts";
-
-// ── Raw GPX parsing ────────────────────────────────────────────────────────
-
-interface RawPoint {
-  lat: number;
-  lng: number;
-  ele: number;
-  time: string | null;
-}
-
-function parsePoints(gpxData: string): RawPoint[] {
-  const points: RawPoint[] = [];
-  const re = /<trkpt\s+lat="([^"]+)"\s+lon="([^"]+)">([\s\S]*?)<\/trkpt>/g;
-  for (const m of gpxData.matchAll(re)) {
-    const eleMatch = m[3].match(/<ele>([^<]+)<\/ele>/);
-    const timeMatch = m[3].match(/<time>([^<]+)<\/time>/);
-    points.push({
-      lat: parseFloat(m[1]),
-      lng: parseFloat(m[2]),
-      ele: eleMatch ? parseFloat(eleMatch[1]) : 0,
-      time: timeMatch ? timeMatch[1] : null,
-    });
-  }
-  return points;
-}
-
-function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371000;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
+import { elevationPoints, type ElevationPoint } from "@/lib/map/track-inspection";
 
 // ── Chart data ─────────────────────────────────────────────────────────────
 
@@ -58,52 +24,6 @@ interface ChartPoint {
   lat: number;
   lng: number;
   time: string | null;
-}
-
-function buildChartData(points: RawPoint[], maxPoints = 500): ChartPoint[] {
-  if (points.length === 0) return [];
-
-  const dist: number[] = [0];
-  for (let i = 1; i < points.length; i++) {
-    dist.push(
-      dist[i - 1] + haversineM(points[i - 1].lat, points[i - 1].lng, points[i].lat, points[i].lng),
-    );
-  }
-
-  const step = Math.max(1, Math.ceil(points.length / maxPoints));
-  const sampled: ChartPoint[] = [];
-
-  for (let i = 0; i < points.length; i += step) {
-    const j = Math.min(i + step, points.length - 1);
-    const dDist = dist[j] - dist[i];
-    const dEle = points[j].ele - points[i].ele;
-    const slope = dDist > 0 ? Math.max(-100, Math.min(100, (dEle / dDist) * 100)) : 0;
-
-    sampled.push({
-      distKm: parseFloat((dist[i] / 1000).toFixed(3)),
-      ele: Math.round(points[i].ele),
-      slope: parseFloat(slope.toFixed(1)),
-      lat: points[i].lat,
-      lng: points[i].lng,
-      time: points[i].time,
-    });
-  }
-
-  // Always include the last point
-  const last = points.length - 1;
-  const lastDistKm = parseFloat((dist[last] / 1000).toFixed(3));
-  if (sampled.length === 0 || sampled[sampled.length - 1].distKm < lastDistKm) {
-    sampled.push({
-      distKm: lastDistKm,
-      ele: Math.round(points[last].ele),
-      slope: 0,
-      lat: points[last].lat,
-      lng: points[last].lng,
-      time: points[last].time,
-    });
-  }
-
-  return sampled;
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -144,13 +64,13 @@ function ElevationTooltip({
         距離：<span className="font-semibold text-[#1D2B1D]">{d.distKm.toFixed(2)} km</span>
       </p>
       <p className="text-[#5D725B]">
-        海拔：<span className="font-semibold text-[#1D2B1D]">{d.ele} m</span>
+        海拔：<span className="font-semibold text-[#1D2B1D]">{Math.round(d.ele)} m</span>
       </p>
       <p className="text-[#5D725B]">
         坡度：
         <span className="font-semibold text-[#1D2B1D]">
           {d.slope >= 0 ? "+" : ""}
-          {d.slope} %
+          {d.slope.toFixed(1)} %
         </span>
       </p>
     </div>
@@ -163,12 +83,15 @@ export interface HoverPoint {
   lat: number;
   lng: number;
   time: string | null;
+  distKm?: number;
+  ele?: number;
 }
 
 export interface ElevationChartProps {
   gpxData: string;
   /** Called with the lat/lng/time on the track corresponding to cursor position */
   onHoverPoint?: (point: HoverPoint | null) => void;
+  activePoint?: HoverPoint | null;
   /** Compact mode for overlay on map */
   overlay?: boolean;
   /** Smaller layout for touch devices */
@@ -180,13 +103,16 @@ export interface ElevationChartProps {
 export default function ElevationChart({
   gpxData,
   onHoverPoint,
+  activePoint,
   overlay = false,
   mobileCompact = false,
   compactMode = "default",
 }: ElevationChartProps) {
   const chartData = useMemo(() => {
-    const points = parsePoints(gpxData);
-    return buildChartData(points, 500);
+    const points = elevationPoints(gpxData).filter((point) => Number.isFinite(point.ele));
+    const step = Math.max(1, Math.ceil(points.length / 1000));
+    return points.filter((point, index) => index % step === 0 || index === points.length - 1
+      || point.segment !== points[index - 1]?.segment || point.segment !== points[index + 1]?.segment);
   }, [gpxData]);
 
   if (chartData.length === 0) {
@@ -218,7 +144,7 @@ export default function ElevationChart({
       : { top: 10, right: 16, left: 8, bottom: 0 };
 
   return (
-    <div
+    <div style={{ position: "relative" }}
         className={
           overlay
           ? compactOverlay
@@ -238,7 +164,7 @@ export default function ElevationChart({
             const raw = state.activePayload?.[0]?.payload as ChartPoint | undefined;
             if (!raw) return;
             if (typeof raw.lat === "number" && typeof raw.lng === "number") {
-              onHoverPoint({ lat: raw.lat, lng: raw.lng, time: raw.time });
+              onHoverPoint(raw as ElevationPoint);
             }
           }}
           onMouseLeave={() => onHoverPoint?.(null)}
@@ -274,6 +200,12 @@ export default function ElevationChart({
           />
 
           <Tooltip content={<ElevationTooltip />} />
+          {activePoint?.distKm !== undefined && activePoint.ele !== undefined && (
+            <ReferenceLine x={activePoint.distKm} stroke="#E8003D" strokeDasharray="3 3" />
+          )}
+          {activePoint?.distKm !== undefined && Number.isFinite(activePoint.ele) && (
+            <ReferenceDot x={activePoint.distKm} y={activePoint.ele} r={5} fill="#E8003D" stroke="white" />
+          )}
 
           <Area
             type="monotone"
@@ -298,6 +230,12 @@ export default function ElevationChart({
           )}
         </AreaChart>
       </ResponsiveContainer>
+      {activePoint?.distKm !== undefined && (
+        <p className="absolute right-2 top-1 rounded bg-white/95 px-2 py-1 text-[11px] text-[#1D2B1D] pointer-events-none" data-testid="track-inspection-readout">
+          {activePoint.distKm.toFixed(2)} km · 海拔 {Number.isFinite(activePoint.ele) ? `${Math.round(activePoint.ele!)} m` : "無資料"}
+          {" · "}{activePoint.lat.toFixed(5)}, {activePoint.lng.toFixed(5)}
+        </p>
+      )}
     </div>
   );
 }

@@ -44,18 +44,122 @@ test.describe("personal trip activities (isolated)", () => {
       await expect(summary).toContainText("未評級");
       await expect(page.getByText("入溪點未記錄", { exact: true })).toBeVisible();
       await expect(page.getByText("出溪點未記錄", { exact: true })).toBeVisible();
+      await page.getByRole("tab", { name: "影像（1）", exact: true }).click();
       await expect(page.getByAltText("溯溪測試照片")).toBeVisible();
       await page.getByRole("button", { name: "查看照片", exact: true }).click();
       await expect(page.getByAltText("溯溪測試照片")).toHaveCount(2);
-      await page.getByRole("button", { name: "切換到 活動測試溪｜2026/05/17 GPX", exact: true }).click();
+      await page.getByRole("combobox", { name: "探訪紀錄", exact: true }).selectOption(descentId);
+      await page.getByRole("tab", { name: "溪谷資訊", exact: true }).click();
       await expect(summary).toHaveAttribute("data-trip-id", descentId);
       await expect(summary).toContainText("3 km");
       await expect(summary).toContainText("V3 A4 III");
       await expect(page.getByAltText("溯溪測試照片")).toHaveCount(0);
+      await page.getByRole("tab", { name: "影像（1）", exact: true }).click();
       await expect(page.getByAltText("溪降測試照片")).toHaveCount(1);
+      await page.screenshot({ path: test.info().outputPath(`media-${viewport.width}.png`), fullPage: true });
+      await page.getByRole("combobox", { name: "探訪紀錄", exact: true }).selectOption("30000000-0000-0000-0000-000000000012");
+      await expect(page.getByRole("tab", { name: "影像（0）", exact: true })).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByText("這次探訪尚無公開影像", { exact: true })).toBeVisible();
+      await expect(page.getByAltText("溪降測試照片")).toHaveCount(0);
       expect(errors).toEqual([]);
     });
   }
+
+  test("sidebar tabs resize together, retain map and support reverse elevation inspection", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.route("**/storage/v1/object/**", (route) => route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="green"/></svg>',
+    }));
+    await page.goto(`/canyons/activity-fixture?trip=${descentId}`);
+    const sidebar = page.getByTestId("canyon-sidebar");
+    const separator = page.getByRole("separator", { name: "調整溪谷側欄寬度" });
+    await expect(separator).toHaveAttribute("aria-valuenow", "33");
+    await expect(page.locator(".leaflet-container")).toBeVisible();
+    await page.locator(".leaflet-container").evaluate((node) => node.setAttribute("data-mounted", "yes"));
+    const box = (await separator.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(20, box.y + 100, { steps: 12 });
+    await page.mouse.up();
+    await expect(separator).toHaveAttribute("aria-valuenow", "67");
+    const width = (await sidebar.boundingBox())!.width;
+    const mapWidth = (await page.locator(".leaflet-container").boundingBox())!.width;
+    expect(width / (width + mapWidth)).toBeCloseTo(2 / 3, 2);
+    await page.getByRole("tab", { name: "影像（1）" }).click();
+    await page.getByRole("button", { name: "查看照片", exact: true }).click();
+    await expect(page.getByAltText("溪降測試照片")).toHaveCount(2);
+    expect((await sidebar.boundingBox())!.width).toBeCloseTo(width, 0);
+    await page.screenshot({ path: test.info().outputPath("sidebar-max-width.png"), fullPage: true });
+    await page.getByRole("tab", { name: "溪谷資訊", exact: true }).click();
+    await expect(page.locator(".leaflet-container")).toHaveAttribute("data-mounted", "yes");
+    await separator.focus();
+    await page.keyboard.press("Home");
+    await expect(separator).toHaveAttribute("aria-valuenow", "25");
+    await page.keyboard.press("ArrowLeft");
+    await expect(separator).toHaveAttribute("aria-valuenow", "28");
+
+    // Photo selection flies to the photo; reload to restore the whole track
+    // before testing hover, and verify the resized width survived reload.
+    await page.reload();
+    await expect(separator).toHaveAttribute("aria-valuenow", "28");
+    // Inspect the actual projected track, not an arbitrary map coordinate.
+    await page.waitForFunction(() => document.querySelector(".leaflet-overlay-pane path.leaflet-interactive"));
+    const point = await page.locator(".leaflet-overlay-pane path.leaflet-interactive").first().evaluate((node) => {
+      const path = node as SVGPathElement;
+      const p = path.getPointAtLength(path.getTotalLength() * 0.75);
+      const screen = new DOMPoint(p.x, p.y).matrixTransform(path.getScreenCTM()!);
+      return { x: screen.x, y: screen.y };
+    });
+    await page.mouse.move(point.x, point.y);
+    await expect(page.getByTestId("track-inspection-readout")).toContainText("200 m");
+    await expect(page.locator(".recharts-reference-dot")).toBeVisible();
+    // Forward direction remains available after reverse inspection.
+    await page.locator(".recharts-wrapper").first().hover({ position: { x: 100, y: 80 } });
+    await expect(page.getByTestId("track-inspection-readout")).toBeVisible();
+  });
+
+  for (const width of [1440, 390]) {
+    test(`map detail entry stays visible at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto("/?view=map");
+      await page.getByPlaceholder("搜尋路線名稱…").fill("活動測試溪");
+      const link = page.getByRole("link", { name: "前往 活動測試溪 溪谷頁", exact: true });
+      await expect(link).toBeVisible();
+      await expect(link).toContainText("查看溪谷詳情");
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(`/canyons/activity-fixture\\?trip=${descentId}$`));
+    });
+  }
+
+  test("touch selects a track point without opening the folded chart or resizing horizontally", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto(`/canyons/activity-fixture?trip=${descentId}`);
+    const map = page.locator(".leaflet-container");
+    await expect(map).toBeVisible();
+    await expect(page.getByRole("separator", { name: "調整溪谷側欄寬度" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "展開海拔高度圖" })).toBeVisible();
+    await expect(page.locator(".leaflet-bottom.leaflet-right")).toHaveCSS("bottom", "32px");
+    const point = await page.locator(".leaflet-overlay-pane path.leaflet-interactive").first().evaluate((node) => {
+      const path = node as SVGPathElement;
+      const p = path.getPointAtLength(path.getTotalLength() * 0.75);
+      const screen = new DOMPoint(p.x, p.y).matrixTransform(path.getScreenCTM()!);
+      return { x: screen.x, y: screen.y };
+    });
+    await page.touchscreen.tap(point.x, point.y);
+    await expect(page.getByRole("button", { name: "展開海拔高度圖" })).toBeVisible();
+    await page.getByRole("button", { name: "展開海拔高度圖" }).click();
+    await expect(page.locator(".leaflet-bottom.leaflet-right")).toHaveCSS("bottom", "228px");
+    await expect(page.getByTestId("track-inspection-readout")).toContainText("200 m");
+    const box = (await map.boundingBox())!;
+    // Stay clear of the layer picker and zoom controls when tapping blank map.
+    await page.touchscreen.tap(box.x + 35, box.y + 140);
+    await expect(page.getByTestId("track-inspection-readout")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: test.info().outputPath("touch-map.png"), fullPage: true, animations: "disabled" });
+    await context.close();
+  });
 
   test("map selection resets when activity excludes the selected trip", async ({ page }) => {
     await page.goto("/");

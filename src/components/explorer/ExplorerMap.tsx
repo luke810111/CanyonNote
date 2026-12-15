@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import L from "leaflet";
-import { MapContainer, TileLayer, Polyline, CircleMarker, Marker, ZoomControl } from "react-leaflet";
+import { MapContainer, TileLayer, Polyline, CircleMarker, Marker, ZoomControl, Tooltip } from "react-leaflet";
 import type { LatLngBoundsExpression } from "leaflet";
 
 import { TILE_LAYERS, DEFAULT_TILE_LAYER, type TileLayerId } from "@/lib/tile-layers";
@@ -10,6 +10,8 @@ import MapLayerControl from "@/components/map/MapLayerControl";
 import { getDefaultTrack, getExplorerMarkerPosition } from "@/lib/explorer/helpers";
 import type { ExplorerRoute } from "@/types/canyon";
 import type { HoverPoint } from "@/components/elevation/ElevationChart";
+import TrackInspection from "@/components/map/TrackInspection";
+import { elevationPoints } from "@/lib/map/track-inspection";
 
 // ── Canyoneering marker icon ───────────────────────────────────────────────
 
@@ -43,6 +45,8 @@ interface ExplorerMapProps {
   selectedTrack: [number, number][] | null;
   onRouteClick: (route: ExplorerRoute) => void;
   hoveredPoint?: HoverPoint | null;
+  gpxData?: string | null;
+  onHoverPoint?: (point: HoverPoint | null) => void;
 }
 
 export default function ExplorerMap({
@@ -51,10 +55,20 @@ export default function ExplorerMap({
   selectedTrack,
   onRouteClick,
   hoveredPoint,
+  gpxData,
+  onHoverPoint,
 }: ExplorerMapProps) {
   const [tileLayerId, setTileLayerId] = useState<TileLayerId>(DEFAULT_TILE_LAYER);
   const [hoveredRouteId, setHoveredRouteId] = useState<string | null>(null);
   const canyoneerIcon = useMemo(() => makeCanyoneerIcon(), []);
+  const fullTrack = useMemo(() => {
+    if (!gpxData) return null;
+    const segments: [number, number][][] = [];
+    for (const point of elevationPoints(gpxData)) {
+      (segments[point.segment] ??= []).push([point.lat, point.lng]);
+    }
+    return segments.filter((segment) => segment.length > 0);
+  }, [gpxData]);
 
   const tileConfig = TILE_LAYERS[tileLayerId];
 
@@ -77,6 +91,7 @@ export default function ExplorerMap({
         boundsOptions={{ padding: [24, 24] }}
       >
         <ZoomControl position="bottomright" />
+        {gpxData && onHoverPoint && <TrackInspection gpxData={gpxData} onHoverPoint={onHoverPoint} />}
         <TileLayer
           key={tileLayerId}
           attribution={tileConfig.attribution}
@@ -96,7 +111,7 @@ export default function ExplorerMap({
           const circleRadius = isSelected || isHovered ? 10 : 8;
 
           // Show polyline track only when selected
-          const track = isSelected ? (selectedTrack ?? getDefaultTrack(route)) : null;
+          const track = isSelected ? (fullTrack?.length ? fullTrack : selectedTrack ?? getDefaultTrack(route)) : null;
 
           return (
             <React.Fragment key={route.id}>
@@ -116,7 +131,9 @@ export default function ExplorerMap({
                     mouseover: () => setHoveredRouteId(route.id),
                     mouseout: () => setHoveredRouteId(null),
                   }}
-                />
+                >
+                  <Tooltip>{route.name} · 點選預覽路線</Tooltip>
+                </CircleMarker>
               )}
               {isSelected && track && track.length > 0 && (
                 <Polyline

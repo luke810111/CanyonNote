@@ -19,10 +19,11 @@ const CHART_BODY_HEIGHT = 222; // px — matches overlay svgHeight + padding
 interface ElevationPanelProps {
   gpxData: string;
   onHoverPoint?: (point: HoverPoint | null) => void;
+  activePoint?: HoverPoint | null;
   rightOffset?: number;
 }
 
-export default function ElevationPanel({ gpxData, onHoverPoint, rightOffset = 0 }: ElevationPanelProps) {
+export default function ElevationPanel({ gpxData, onHoverPoint, activePoint, rightOffset = 0 }: ElevationPanelProps) {
   const [folded, setFolded] = useState(false);
 
   return (
@@ -36,7 +37,7 @@ export default function ElevationPanel({ gpxData, onHoverPoint, rightOffset = 0 
         }}
       >
         <div className="bg-white border-t border-[#D5DEC9] shadow-lg">
-          <ElevationChart gpxData={gpxData} onHoverPoint={onHoverPoint} overlay />
+          <ElevationChart gpxData={gpxData} onHoverPoint={onHoverPoint} activePoint={activePoint} overlay />
         </div>
       </div>
 
