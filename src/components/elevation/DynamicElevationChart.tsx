@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import type { ElevationChartProps } from "@/components/elevation/ElevationChart";
 
 const ElevationChart = dynamic(() => import("@/components/elevation/ElevationChart"), {
   ssr: false,
@@ -11,10 +12,6 @@ const ElevationChart = dynamic(() => import("@/components/elevation/ElevationCha
   ),
 });
 
-interface DynamicElevationChartProps {
-  gpxData: string;
-}
-
-export default function DynamicElevationChart({ gpxData }: DynamicElevationChartProps) {
-  return <ElevationChart gpxData={gpxData} />;
+export default function DynamicElevationChart(props: ElevationChartProps) {
+  return <ElevationChart {...props} />;
 }

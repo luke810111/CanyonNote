@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 
 import { DEFAULT_TILE_LAYER, type TileLayerId } from "@/lib/tile-layers";
@@ -80,13 +80,15 @@ export default function RouteMapWithChart({
   const chartBodyHeight = isMobile ? MOBILE_CHART_BODY_HEIGHT : DESKTOP_CHART_BODY_HEIGHT;
 
   return (
-    <div className="relative h-full w-full min-w-0 overflow-hidden">
+    <div className="relative h-full w-full min-w-0 overflow-hidden [&_.leaflet-bottom]:bottom-[var(--map-bottom-inset)]!"
+      style={{ "--map-bottom-inset": `${32 + (folded ? 0 : chartBodyHeight)}px` } as CSSProperties}>
       {/* Map — fills the entire container */}
       <DynMap
         gpxData={gpxData}
         className="h-full w-full"
         color={color}
         hoveredPoint={hoveredPoint}
+        onHoverPoint={setHoveredPoint}
         tileLayerId={tileLayerId}
         waypoints={waypoints}
         media={media}
@@ -96,7 +98,7 @@ export default function RouteMapWithChart({
       />
 
       {/* Floating map layer switcher — top left, offset to clear Leaflet zoom control */}
-      <div className="absolute left-3 top-3 z-[500] sm:left-14">
+      <div className="absolute left-14 top-3 z-[500]">
         <DynLayerControl value={tileLayerId} onChange={setTileLayerId} />
       </div>
 
@@ -113,6 +115,7 @@ export default function RouteMapWithChart({
           <DynChart
             gpxData={gpxData}
             onHoverPoint={setHoveredPoint}
+            activePoint={hoveredPoint}
             overlay
             mobileCompact={isMobile}
           />
